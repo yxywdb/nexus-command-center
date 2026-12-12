@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.3 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.0.4 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -195,6 +195,14 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 | V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
 | V0.4 | Daily plan, refresh/sync indicators and responsive layout |
 
+### Achievement feedback (V0.0.4)
+
+When an already-known Notion milestone changes from current/todo to done, Nexus can show a non-blocking celebration with the completed task, animated chapter progress (only when the same milestone scope can be compared), and a varied message. Chapter completion and explicit external-wait-to-actionable transitions have their own message types. Multiple simultaneous changes are grouped without summing unrelated chapter progress.
+
+Use the **成就反馈** menu to preview a fictional achievement, disable notifications or animations, choose mixed/English/Chinese headline language, and explicitly enable optional synthesized chimes. Sound is off by default and browser autoplay rules require a user gesture in each page session. The OS reduced-motion preference is respected. Prompts do not change Notion records. The first load establishes an in-memory baseline; no celebration for imported history, new records already marked complete, or deleted tasks. Updates while the browser is closed are not replayed. Locally remembered milestone event identifiers prevent duplicate celebrations; no praise is stored in Notion. No external service or AI key is needed.
+
+The editable phrase bank is `public/rewards/phrases.js`: separate headline and supportive-note templates by milestone, multiple completions, chapter completion and unblocking. Recent selections are excluded when alternatives exist, and templates may use task/project/chapter/count. Headline language is selectable; supporting notes are currently Chinese. New generic phrases can be added in future source updates; no hidden instruction or automatic external fetching. Clear browser site storage to reset local preferences and remembered event IDs. `public/rewards/engine.js` detects progress changes; `public/rewards/ui.js` and CSS handle presentation and optional audio. The daily retrospective remains a future feature.
+
 ## 5. Security and documentation contract
 
 Public repository: generic source code, schema, templates, documentation and fictional test data only. Never commit API secrets, private Notion IDs/links, real snapshots, private conversations or unpublished project details. Ignore local config, logs and caches; keep credentials server-side. Default bind address is loopback. Remote access needs authenticated HTTPS and a deliberate security review. A public repository does not make your Notion workspace public.
@@ -202,6 +210,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.0.4: optional local celebration overlay, animated verified milestone gain, synthesized opt-in chime, chapter and unblocking feedback, diverse editable phrase bank with recent-choice avoidance, explicit preview and settings. No Notion schema changes.
 
 - V0.0.3: larger overview typography, anchored milestone history popover, muted priority colors and local overrides, read-only Notion provider, .env configuration, automatic refresh and schema mapping. Live authorized end-to-end testing pending.
 

@@ -1,0 +1,10 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {detectRewards,groupRewards} from "../public/rewards/engine.js";import {phrases,pickPhrase} from "../public/rewards/phrases.js";
+const s=(status="current",extra=[])=>({source:"notion",projects:[{id:"p",name:"Demo",actionStatus:"self",chapters:[{id:"c",title:"Chapter",milestones:[{id:"1",status:"done",weight:1,title:"First"},{id:"2",status,weight:1,title:"Second"},...extra]}]}]});
+test("first load and demo do not celebrate",()=>{assert.deepEqual(detectRewards(null,s("done")),[]);assert.deepEqual(detectRewards(s(),{...s("done"),source:"demo"}),[]);});
+test("verified completion and dedup",()=>{const events=detectRewards(s(),s("done"));assert.equal(events[0].kind,"chapter");assert.equal(events[0].from,50);assert.equal(events[0].to,100);assert.deepEqual(detectRewards(s(),s("done"),new Set(events[0].keys)),[]);assert.deepEqual(detectRewards(s("done"),s("done")),[]);});
+test("scope edits do not trigger celebrations or fake gain",()=>{const extra={id:"3",title:"New",weight:1,status:"done"};assert.deepEqual(detectRewards(s(),s("current",[extra])),[]);const e=detectRewards(s(),s("done",[extra]))[0];assert.equal(e.kind,"milestone");assert.equal(e.from,null);assert.equal(e.to,null);});
+test("deletion does not count",()=>{const n=s();n.projects[0].chapters[0].milestones.pop();assert.deepEqual(detectRewards(s(),n),[]);});
+test("unblocking has no invented progress",()=>{const p=s();p.projects[0].actionStatus="external";const e=detectRewards(p,s())[0];assert.equal(e.kind,"unblocked");assert.equal(e.to,null);});
+test("phrase diversity and nonrepeat",()=>{const a=pickPhrase("milestone",{task:"Example"},[],()=>0),b=pickPhrase("milestone",{task:"Example"},a.keys,()=>0);assert.notEqual(a.title,b.title);assert.notEqual(a.note,b.note);assert.ok(a.note.includes("Example"));assert.ok(Object.values(phrases).reduce((n,b)=>n+b.en.length+b.zh.length,0)>100);});
+test("batch groups tasks without summing unrelated progress",()=>{const e=detectRewards(s(),s("done"))[0],g=groupRewards([e,{...e,project:"Other"}])[0];assert.equal(g.tasks.length,2);assert.equal(g.to,null);});

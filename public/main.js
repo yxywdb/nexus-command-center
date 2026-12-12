@@ -1,6 +1,8 @@
+import {mountRewards,observeRewards} from "./rewards/ui.js";
 import {HttpProvider} from "./data/provider.js";
 import {visibleProjects} from "./domain.js";
 import {render} from "./ui/dashboard.js";
+mountRewards();
 const provider=new HttpProvider();let snapshot,selected=null,filters={query:"",status:"all",lifecycle:"all",priority:"all"},loading=false;
 function preference(id,allowed){const e=document.getElementById(id);let v;try{v=localStorage.getItem("nexus-"+id);}catch{}if(allowed.includes(v)){e.value=v;document.documentElement.dataset[id]=v;}e.addEventListener("change",()=>{document.documentElement.dataset[id]=e.value;try{localStorage.setItem("nexus-"+id,e.value);}catch{}});}
 preference("theme",["cyber","woodland"]);preference("layout",["grid","list"]);
@@ -15,9 +17,10 @@ function draw({preserve=true}={}){
 }
 async function load(){
  if(loading)return;loading=true;
- try{const next=await provider.getSnapshot();const comparable=x=>x&&JSON.stringify([x.source,x.projects,x.dailyPlan,x.warnings]);const changed=comparable(next)!==comparable(snapshot);snapshot=next;
+ try{const next=await provider.getSnapshot();const comparable=x=>x&&JSON.stringify([x.source,x.projects,x.dailyPlan,x.warnings]);const changed=comparable(next)!==comparable(snapshot);const previous=snapshot;snapshot=next;
  document.getElementById("source").textContent=snapshot.source==="demo"?"DEMO MODE · 虚构示例数据":"NOTION LIVE · 读取于 "+new Date(snapshot.updatedAt).toLocaleString()+(snapshot.warnings?.length?" · "+snapshot.warnings.join("；"):"");
  if(changed||!document.getElementById("app").children.length)draw();
+ observeRewards(previous,next);
  }catch(e){document.getElementById("source").textContent="读取失败："+e.message+"；若有旧数据则保留展示。";}finally{loading=false;}
 }
 window.addEventListener("hashchange",()=>{draw({preserve:false});window.scrollTo(0,0);});document.getElementById("refresh").addEventListener("click",load);
