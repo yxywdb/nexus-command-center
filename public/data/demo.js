@@ -22,3 +22,10 @@ export const demo={source:"demo",updatedAt:"示例快照",projects:[
  {start:"11:00",end:"11:30",projectId:"orchard",project:"Orchard",task:"检查审阅反馈",priority:"中",outcome:"确认是否收到回复"},
  {start:"14:00",end:"15:00",projectId:"harbor",project:"Harbor",task:"整理现有资料",priority:"中",outcome:"资料清单与缺项"}
 ]}};
+
+// Extra synthetic projects for dashboard density and filtering tests.
+for(const [i,name,status,actionStatus,priority] of [[1,"Birch · 方案设计","进行中","self","高"],[2,"Cedar · 实验准备","规划","self","高"],[3,"Dune · 数据核查","进行中","parallel","中"],[4,"Elm · 知识整理","进行中","self","低"],[5,"Fern · 界面探索","规划","unknown","中"],[6,"Grove · 文档审阅","进行中","external","高"],[7,"Iris · 阶段复盘","已暂停","inactive","低"],[8,"Juniper · 学习记录","进行中","self","中"]]){
+ const id="demo-"+i,cid=id+"-c1",done=i%3;
+ const ms=["明确目标","准备材料","执行验证","记录结果"].map((title,j)=>milestone(String(j+1),title,j<done?"done":j===done&&["self","parallel"].includes(actionStatus)?"current":"todo",title,[title],"有可核实记录",j?"上一任务":"",""));
+ demo.projects.push({...common,id,name,status,actionStatus,priority,date:"未设定",currentChapterId:cid,nextAction:actionStatus==="external"?"等待外部审阅":actionStatus==="inactive"?"暂不推进":ms[done].title,waitingFor:["parallel","external"].includes(actionStatus)?"示例外部回复":"无",blocker:"示例",completed:"虚构阶段记录",basis:"等权示例里程碑。",chapters:[chapter(cid,"01 · 初始阶段","active",ms)]});
+}

@@ -1,1 +1,18 @@
-html[data-layout=grid] .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html[data-layout=list] .projects{display:grid;grid-template-columns:1fr;gap:12px}html[data-layout=list] .project{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}html[data-layout=list] .project .card-head,html[data-layout=list] .project .project-title,html[data-layout=list] .project .disclosure,html[data-layout=list] .project .card-links,html[data-layout=list] .project .progress{grid-column:1/-1}@media(max-width:600px){html[data-layout=grid] .projects{grid-template-columns:1fr}html[data-layout=list] .project{display:flex}}
+/* Independent layout variants. Three panes on desktop, stacked on narrow screens. */
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,.64fr);gap:12px;align-items:start}
+.workspace>.section{min-width:0}
+html[data-layout=grid] .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
+html[data-layout=list] .projects{display:grid;grid-template-columns:1fr;gap:5px}
+html[data-layout=list] .compact-project{display:grid;grid-template-columns:minmax(105px,1fr) minmax(130px,1.15fr) minmax(80px,.75fr);column-gap:8px;row-gap:3px;align-items:center}
+html[data-layout=list] .compact-project .project-title{grid-column:1}
+html[data-layout=list] .compact-project .card-head{grid-column:2/4}
+html[data-layout=list] .compact-project .compact-progress{grid-column:1/3}
+html[data-layout=list] .compact-project .action{grid-column:3}
+html[data-layout=list] .compact-project .card-links{grid-column:1/3}
+html[data-layout=list] .compact-project .disclosure{grid-column:3}
+html[data-layout=list] .compact-project .disclosure[open]{grid-column:1/-1}
+@media(min-width:1100px) and (min-height:600px){body:has(.workspace) .shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}body:has(.workspace) #app{min-height:0;flex:1;overflow:hidden}body:has(.workspace) .workspace{height:100%;align-items:stretch}body:has(.workspace) .workspace>.section{overflow:auto;min-height:0;padding:0 5px 8px 0;scrollbar-width:thin}body:has(.workspace) footer{flex-shrink:0}}
+@media(min-width:1700px){html[data-layout=grid] .projects{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1099px){.workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.daily-pane{grid-column:1/-1}.daily-pane .daily .time-row{grid-template-columns:100px minmax(0,1fr) 70px}}
+@media(max-width:720px){.shell{padding:10px}.workspace{grid-template-columns:1fr}.daily-pane{grid-column:auto}.daily-pane .daily .time-row{grid-template-columns:85px minmax(0,1fr)}.daily-pane .daily .time-row>small{grid-column:2}.compact-project .card-head{gap:3px}.controls{gap:4px}}
+@media(max-width:400px){html[data-layout=grid] .projects{grid-template-columns:1fr}html[data-layout=list] .compact-project{display:flex;align-items:stretch}}

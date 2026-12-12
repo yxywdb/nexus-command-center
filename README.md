@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.1 functional local frontend prototype.** The dashboard uses fictional data; the live Notion adapter is not implemented. The configuration contract below remains proposed.
+**Current status: V0.0.2 compact local frontend prototype.** The dashboard uses fictional data; the live Notion adapter is not implemented. The configuration contract below remains proposed.
 
 ## 1. Architecture
 
@@ -178,7 +178,9 @@ npm start
 Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `npm test` for domain/provider unit tests. Use `NEXUS_PORT` to override port 4173. The server binds only to 127.0.0.1. The demo works without Notion credentials or internet access after cloning.
 
 - Switch Cyber (dark) / Woodland (warm cream) themes and Grid / List layouts independently; preferences are saved in the browser.
-- Filter by action status or search. Click project names to select the task tracker; expand card summaries, chapters and milestones, or open the full project detail page. All pilot project fields and milestone details are represented. The daily plan has its own detail page.
+- Desktop dashboard uses three independent panes: compact project cards/list on the left, selected project tracker in the middle, daily plan on the right. Narrow screens adapt to stacked sections. Twelve fictional projects test density; the number visible at once depends on viewport size and expanded details.
+- Click any non-interactive area of a project card (or focus it and press Enter/Space) to select it. Buttons and links keep their own behavior. Click lifecycle, priority or responsibility tags to filter; filters intersect, click again to clear a category or use the clear button. Click the milestone count to expand completed milestones and the current milestone above the count, connected by a vertical timeline. Click a node for evidence or next action. Full project and daily plan pages remain available.
+- Refresh currently reloads fictional data only. A future live provider can use the existing 60-second polling hook while the tab is visible and refresh on visibility return, plus manual refresh. Live Notion API is not connected; polling does not perform AI synchronization.
 - Notion source links are rendered only when an actual validated URL is present; demo links are disabled. All data is fictional; no edits or background synchronization occur. Read-only live integration is planned.
 - Code: `public/domain.js` (rules), `public/data/` (providers), `public/ui/` (renderer), `public/themes/` (styles), `public/layouts.css` (layout), `server.mjs` (local server). Snapshot contract: `projects[]` with canonical fields and `chapters[]` / `milestones[]`, and `dailyPlan` with metadata and `entries[]`. The HTTP provider is a future integration seam, not an active endpoint.
 
@@ -198,6 +200,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.0.2: Three-pane desktop dashboard, compact grid/list, 12 synthetic projects, card-wide selection, clickable status/priority/action filters, expandable milestone history, polling hooks for future live provider. No real Notion data yet.
 
 - 2026-12-12: V0.0.1 local demo with independent themes/layouts, project search/filter, chapter progress, expandable details and daily plan; live Notion data remains pending.
 
