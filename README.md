@@ -2,7 +2,36 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.1.3 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**V0.1.4 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
+
+## 第一次使用｜New to Nexus
+
+把下面这段话发给 **ChatGPT 或 Dot**。从找到你的第一张项目卡，到在另一个会话里继续工作，每次只做一步。
+
+```text
+我想开始使用 Nexus：https://github.com/yxywdb/nexus-command-center
+请先读取同一版本的 README.md、onboarding/GUIDE.md 和 onboarding/new-to-nexus.json，带我开始或继续 New to Nexus，每次只给一个可执行步骤。
+先说明需要哪些连接，等我指定私人工作区并确认范围后再写入。已有教程就接着做；读不到文件、没有权限或无法验证时请直说。不要索取密钥。
+```
+
+| 章节 | 你将亲手做的事 |
+| --- | --- |
+| 01 连接与部署 | 验证助手能读写指定的 Notion 页面，在自己电脑上看到实时看板 |
+| 02 认识看板 | 整理卡片、展开步骤、用一句话切换任务、安排今天的时间 |
+| 03 实际推进与反馈 | 积累两项成果，点击统一结算，关页后回来查看今日回顾 |
+| 04 独立使用 | 配置私人指令，把一个真实项目带到另一段对话里继续做 |
+
+**先看看效果：** 安装 Git 和 Node.js 22+ 后，在新目录的上一级运行：
+
+```sh
+git clone https://github.com/yxywdb/nexus-command-center.git
+cd nexus-command-center
+npm run tutorial
+```
+
+已有同版本仓库就直接在仓库目录执行最后一行。打开 [本机教程预览](http://127.0.0.1:4185/)，从 **New to Nexus → 查看完整任务说明** 开始。四章均可展开。预览仅用虚构数据，不加载 `.env`、不连接 Notion、不记录完成。用 Ctrl+C 停止。要推进真实教程，请使用上面的启动语，按引导配置后用 `npm start` 打开正式看板。
+
+**助手读不到 GitHub？** 把这份 README、[引导协议与私人指令](onboarding/GUIDE.md) 和 [16 项教程模板](onboarding/new-to-nexus.json) 一并提供给它。可先核对 [验收清单](onboarding/ACCEPTANCE.md)。链接本身不授予写入权限。已有用户无需迁移，开始教程前按下文核对四状态和时间戳字段。
 
 ## 1. Architecture
 
@@ -25,10 +54,10 @@ ChatGPT / Dot -- authorized updates --> Personal Notion workspace
 
 ## 2. Connect ChatGPT and Dot to Notion (independent of the Nexus API token)
 
-1. In ChatGPT Settings → Plugins (or Apps, depending on the interface), locate Notion and connect your own Notion account. Select the workspace and authorize only the intended project pages/databases.
-2. Check that the connection supports write actions and approve any required creation/update confirmations. Read access alone is insufficient.
-3. In Dot's plugin settings, check that the same Notion connection is available. Dot uses shared ChatGPT plugin settings, but permissions and available actions can vary. Ask Dot to read a known private test page, then explicitly authorize a small write and verify it in Notion.
-4. Send the **workspace bootstrap prompt** below to ChatGPT or Dot, only once for the intended workspace. If a compatible workspace already exists, reuse it.
+1. In ChatGPT Settings → Plugins (Apps in some interfaces), select Notion → Connect. If prompted, install the plugin first and choose the intended workspace. Restrict access to the intended pages where available.
+2. Check the actions actually available. Search, sync or read-only access does not prove that the assistant can create and edit pages or databases. See [recovery steps](onboarding/GUIDE.md#recovery).
+3. In Dot check Plugins (mobile: profile → Customize → Plugins) and the active account/workspace. Verify access in the conversation you will use. Never send a local integration secret to an assistant.
+4. If following New to Nexus, continue with the guide. Otherwise use the **workspace bootstrap prompt** below once for the intended workspace. Reuse compatible structures; do not run two initializations.
 5. Save the returned database links in a private place; configure the workspace URL in the assistant's custom instructions or ongoing project context if available. Do not publish your workspace links.
 
 Official references: [Notion app setup in ChatGPT](https://help.openai.com/en/articles/12532955-notion-app-and-setup-in-chatgpt), [Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot).
@@ -237,6 +266,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.1.4: New to Nexus guided setup, four chapters of exercises, reusable private instructions and a local read-only preview (`npm run tutorial`, port 4185). No new dependencies, write API or schema migration. See the [acceptance checklist](onboarding/ACCEPTANCE.md) for the boundary between local tests and live onboarding.
 
 - V0.1.3: expand remaining tracker objectives inline with a keyboard-accessible text button. No Notion changes or migration required.
 

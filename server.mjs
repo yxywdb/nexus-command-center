@@ -4,13 +4,20 @@ import {resolve,sep,extname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createNotionProvider,readConfig} from "./server/notion.mjs";
 import {DemoProvider} from "./public/data/provider.js";
-try{process.loadEnvFile();}catch(e){if(e.code!=="ENOENT")throw e;}
-const mode=process.env.NEXUS_MODE||"demo";
+const tutorial=process.argv.includes("--tutorial");
+if(!tutorial)try{process.loadEnvFile();}catch(e){if(e.code!=="ENOENT")throw e;}
+const mode=tutorial?"demo":process.env.NEXUS_MODE||"demo";
 if(!["demo","notion"].includes(mode))throw Error("NEXUS_MODE must be demo or notion");
-let provider,configError;try{provider=mode==="notion"?createNotionProvider(await readConfig(process.env)):new DemoProvider();}catch(e){configError=e.message;}
+let provider,configError;
+if(tutorial){
+ const {tutorialSnapshot}=await import("./server/tutorial.mjs");
+ provider={getSnapshot:tutorialSnapshot};
+}else{
+ try{provider=mode==="notion"?createNotionProvider(await readConfig(process.env)):new DemoProvider();}catch(e){configError=e.message;}
+}
 const root=await realpath(fileURLToPath(new URL("./public/",import.meta.url)));
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
-const port=Number(process.env.NEXUS_PORT||4173);
+const port=Number(tutorial?4185:process.env.NEXUS_PORT||4173);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error("Invalid NEXUS_PORT");
 createServer(async(req,res)=>{
  res.setHeader("X-Content-Type-Options","nosniff");
