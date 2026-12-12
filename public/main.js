@@ -19,7 +19,7 @@ function draw({preserve=true}={}){
  const ordered=orderedProjects(snapshot.projects,preferenceOrder);const shown=visibleProjects(ordered,filters);if(!shown.some(p=>p.id===selected))selected=shown[0]?.id??null;
  const route=location.hash||"#/",journey=todayJourney(snapshot),animateReview=route==="#/review"&&lastRoute!==route;lastRoute=route;
  render({snapshot:{...snapshot,projects:ordered},journey,animateReview,selected,filters,route,onMove:(source,target)=>{preferenceOrder=moveVisible(ordered.map(p=>p.id),shown.map(p=>p.id),source,target);const saved=writeOrder(snapshot.source,preferenceOrder);draw();const moved=[...document.querySelectorAll("[data-project-id]")].find(x=>x.dataset.projectId===source);moved?.querySelector(".drag-handle")?.focus({preventScroll:true});document.getElementById("order-notice").textContent=saved?"项目顺序已保存":"项目顺序已调整，但浏览器存储不可用";},onSelect:id=>{selected=id;draw();document.querySelector(".mission-pane")?.scrollTo(0,0);},onFilter:next=>{filters=next;draw();document.querySelector(".project-pane")?.scrollTo(0,0);}});
- document.getElementById("completed-host").replaceChildren(completedDrawer(journey));
+ document.getElementById("completed-host").replaceChildren(completedDrawer(journey));document.getElementById("completed-host").dataset.day=journey.day;
  for(const x of document.querySelectorAll("[data-summary-id]"))if(openSummaries.has(x.dataset.summaryId))x.open=true;
  for(const [k,v] of Object.entries(scroll)){const n=document.querySelector("."+k);if(n)n.scrollTop=v;}
 }

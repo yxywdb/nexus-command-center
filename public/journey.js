@@ -47,5 +47,5 @@ export function todayJourney(snapshot,now=new Date()){
   return {day,demo:true,events:examples.map(([projectId,chapterId,taskId,project,title],i)=>({key:"demo-"+i,kind:"task",day,at:null,projectId,chapterId,taskId,project,title,chapter:"示例章节"}))};
  }
  let a=memory;try{const stored=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(stored))a=[...stored,...memory];}catch{storageFailed=true;}
- return {day,demo:false,storageFailed,events:mergeJourney(a,[],day)};
+ return {day,timeZone:snapshot?.timeZone,demo:false,storageFailed,events:mergeJourney(a,[],day)};
 }
