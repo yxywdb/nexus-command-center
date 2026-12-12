@@ -1,0 +1,39 @@
+{
+  "projects": {
+    "name": "项目名称",
+    "status": "状态",
+    "actionStatus": "推进状态",
+    "priority": "优先级",
+    "chapter": "当前章节",
+    "currentMilestone": "当前关卡",
+    "done": "章节已完成",
+    "total": "章节里程碑总数",
+    "overallProgress": "预估进度（0-100）",
+    "basis": "进度依据",
+    "completed": "已完成事项",
+    "blocker": "当前卡点",
+    "waitingFor": "Waiting For",
+    "nextAction": "Next Action",
+    "date": "日期",
+    "owner": "所有者",
+    "syncedAt": "最近同步",
+    "source": "信息来源",
+    "location": "地点"
+  },
+  "milestones": {
+    "title": "任务",
+    "project": "所属项目",
+    "chapter": "章节",
+    "order": "顺序",
+    "status": "状态",
+    "next": "下一步"
+  },
+  "daily": {
+    "title": "计划名称",
+    "date": "日期",
+    "focus": "今日重点",
+    "basis": "安排依据",
+    "updatedAt": "最后更新"
+  },
+  "milestoneSources": {}
+}

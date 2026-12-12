@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.2 compact local frontend prototype.** The dashboard uses fictional data; the live Notion adapter is not implemented. The configuration contract below remains proposed.
+**Current status: V0.0.3 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -145,21 +145,22 @@ This is **separate** from ChatGPT/Dot's Notion connection. For the initial read-
 1. Open [Notion integrations](https://www.notion.so/my-integrations), create an internal integration in your own workspace, and securely copy its secret into a local environment file. Do not paste secrets into chat.
 2. Open the project and daily-plan databases in Notion. In the page's connection menu, add the integration to the intended databases (and relevant child milestone databases if access is not inherited). Check least-privilege access. Granting ChatGPT access does not automatically grant this separate integration access.
 3. Identify the **database ID** (container) and **data source ID** (table) separately. Modern API versions expose data sources via the database retrieval response. Use the data source ID for data source queries. Do not use a view ID.
-4. Follow the [Notion API documentation](https://developers.notion.com/) for the pinned API version supported by the adapter. For example, retrieve the database with GET /v1/databases/{database_id}, then query the selected source using POST /v1/data_sources/{data_source_id}/query. The adapter must handle pagination, permission failures and rate limits.
-5. Once the adapter is implemented, copy the example configuration to private local files. Do not prefix the token with a client-exposed variable prefix (e.g. NEXT_PUBLIC_ or VITE_). Only the local server may read it.
+4. Follow the [Notion API documentation](https://developers.notion.com/) for the pinned API version 2025-09-03 supported by the adapter. For example, retrieve the database with GET /v1/databases/{database_id}, then query the selected source using POST /v1/data_sources/{data_source_id}/query. The adapter must handle pagination, permission failures and rate limits.
+5. Copy the example configuration to private local files. Do not prefix the token with a client-exposed variable prefix (e.g. NEXT_PUBLIC_ or VITE_). Only the local server may read it.
 
-Proposed local environment (not active until implementation):
+Local environment: copy `.env.example` to `.env`, set `NEXUS_MODE=notion`, and fill in the two source IDs and token. Restart the server after configuration.
 
 ```dotenv
+NEXUS_MODE=notion
+NEXUS_TIME_ZONE=Asia/Hong_Kong
 NOTION_API_KEY=replace_locally
 NOTION_PROJECTS_DATA_SOURCE_ID=your_projects_data_source_id
 NOTION_DAILY_PLAN_DATA_SOURCE_ID=your_daily_plan_data_source_id
-NEXUS_FIELD_MAP_PATH=private/field-map.json
-NEXUS_HOST=127.0.0.1
+# Optional: NEXUS_FIELD_MAP_PATH=private/field-map.json
 NEXUS_PORT=4173
 ```
 
-Proposed private field map: map normalized names to existing property names or IDs; users may customize names without touching UI code. Per-project milestone source IDs are optional mappings keyed by stable project page ID, or resolved by authorized discovery. See `config/field-map.example.json` when implemented. Existing schema above is the default mapping. IDs in Notion are personal configuration, never committed.
+Private field map: map normalized names to existing property names or IDs; users may customize names without touching UI code. Per-project milestone source IDs are optional mappings keyed by stable project page ID, or resolved by authorized discovery. Copy `config/field-map.example.json` to `private/field-map.json` if custom mapping is needed; default schema works without a mapping file. The optional milestoneSources object maps project page IDs to one data source ID or an array of IDs. The adapter discovers accessible inline child databases with milestone fields otherwise. Existing schema above is the default mapping. IDs in Notion are personal configuration, never committed.
 
 Check connectivity before enabling live mode. In demo mode, use fictional data only; if live mode fails, show a clear error, not fabricated progress. The frontend must never receive the token.
 
@@ -167,7 +168,7 @@ Check connectivity before enabling live mode. In demo mode, use fictional data o
 
 ### Run the demo locally
 
-Requires Node.js 20 or newer and Git. No dependencies or build step.
+Requires Node.js 22 or newer and Git. No dependencies or build step.
 
 ```sh
 git clone https://github.com/yxywdb/nexus-command-center.git
@@ -179,17 +180,18 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 
 - Switch Cyber (dark) / Woodland (warm cream) themes and Grid / List layouts independently; preferences are saved in the browser.
 - Desktop dashboard uses three independent panes: compact project cards/list on the left, selected project tracker in the middle, daily plan on the right. Narrow screens adapt to stacked sections. Twelve fictional projects test density; the number visible at once depends on viewport size and expanded details.
-- Click any non-interactive area of a project card (or focus it and press Enter/Space) to select it. Buttons and links keep their own behavior. Click lifecycle, priority or responsibility tags to filter; filters intersect, click again to clear a category or use the clear button. Click the milestone count to expand completed milestones and the current milestone above the count, connected by a vertical timeline. Click a node for evidence or next action. Full project and daily plan pages remain available.
-- Refresh currently reloads fictional data only. A future live provider can use the existing 60-second polling hook while the tab is visible and refresh on visibility return, plus manual refresh. Live Notion API is not connected; polling does not perform AI synchronization.
-- Notion source links are rendered only when an actual validated URL is present; demo links are disabled. All data is fictional; no edits or background synchronization occur. Read-only live integration is planned.
-- Code: `public/domain.js` (rules), `public/data/` (providers), `public/ui/` (renderer), `public/themes/` (styles), `public/layouts.css` (layout), `server.mjs` (local server). Snapshot contract: `projects[]` with canonical fields and `chapters[]` / `milestones[]`, and `dailyPlan` with metadata and `entries[]`. The HTTP provider is a future integration seam, not an active endpoint.
+- Click any non-interactive area of a project card (or focus it and press Enter/Space) to select it. Buttons and links keep their own behavior. Click lifecycle, priority or responsibility tags to filter; filters intersect, click again to clear a category or use the clear button. Click the milestone count to open a small floating history panel above the count when space permits, otherwise below; it never changes card height. Click a node for evidence or next action. Full project and daily plan pages remain available.
+- Priority-tinted cards use low-saturation colors, with per-project color overrides and reset controls stored only in browser localStorage. Fonts in the left pane are larger.
+- Live mode automatically reads Notion every 60 seconds while visible and on return to the tab; manual refresh is also available. The server coalesces requests and caches successful snapshots for 15 seconds, paginates and throttles API requests, and retries rate limits. Read failures retain previous display with an error; no fake data fallback. Polling does not perform AI synchronization.
+- Notion source links appear in live mode. The read-only adapter reads project fields, accessible child milestone databases and task text, and today's plan table using the configured timezone. If a chapter lacks tasks, explicit Notion counts may be displayed without inventing history or next-task gain. Inconsistent counts are flagged; unknown values are not fabricated. Daily plan requires the README table headings. No Notion writes.
+- Code: `public/domain.js` (rules), `public/data/` (providers), `public/ui/` (renderer), `public/themes/` (styles), `public/layouts.css` (layout), `server.mjs` (local server). Snapshot contract: `projects[]` with canonical fields and `chapters[]` / `milestones[]`, and `dailyPlan` with metadata and `entries[]`. The HTTP provider reads the local /api/dashboard endpoint; server/notion.mjs handles Notion access and normalization.
 
 
 | Stage | Goal |
 |---|---|
 | V0.0 | Local web scaffold, canonical data model, fictional fixtures (implemented) |
 | V0.1 | Refine independent Cyber/Woodland themes and grid/list layouts (initial prototype implemented) |
-| V0.2 | Private read-only Notion adapter, configuration and validation |
+| V0.2 | Private read-only Notion adapter implemented; live credentials and acceptance testing pending |
 | V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
 | V0.4 | Daily plan, refresh/sync indicators and responsive layout |
 
@@ -200,6 +202,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.0.3: larger overview typography, anchored milestone history popover, muted priority colors and local overrides, read-only Notion provider, .env configuration, automatic refresh and schema mapping. Live authorized end-to-end testing pending.
 
 - V0.0.2: Three-pane desktop dashboard, compact grid/list, 12 synthetic projects, card-wide selection, clickable status/priority/action filters, expandable milestone history, polling hooks for future live provider. No real Notion data yet.
 

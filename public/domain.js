@@ -2,7 +2,12 @@ export const actionLabels={self:"等我行动",external:"等待他人",parallel:
 export const milestoneLabels={done:"已完成",current:"当前任务",todo:"未开始"};
 export function chapterProgress(chapter){
  const ms=chapter?.milestones;
- if(!Array.isArray(ms)||!ms.length||ms.some(m=>!Number.isFinite(m.weight)||m.weight<0))return null;
+ if(!Array.isArray(ms)||!ms.length){
+  const r=chapter?.reportedCounts;
+  if(!r||!Number.isInteger(r.done)||!Number.isInteger(r.total)||r.total<=0||r.done<0||r.done>r.total)return null;
+  const current=Math.round(100*r.done/r.total);return {current,after:current,gain:0,done:r.done,total:r.total};
+ }
+ if(ms.some(m=>!Number.isFinite(m.weight)||m.weight<0))return null;
  const total=ms.reduce((s,m)=>s+m.weight,0);if(total<=0)return null;
  const done=ms.filter(m=>m.status==="done").reduce((s,m)=>s+m.weight,0);
  const next=ms.find(m=>m.status==="current");
