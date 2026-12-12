@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.5 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.0.6 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -196,6 +196,12 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 | V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
 | V0.4 | Daily plan, refresh/sync indicators and responsive layout |
 
+### Task tracker and detail (V0.0.6)
+
+The middle pane shows a compact current-task tracker with a link to a standalone task detail page. Chapters and milestone names remain normal work terminology; task details have Quest, Objectives, Requirements, Completion Criteria and Quest History sections. A gold exclamation mark indicates a current actionable milestone; an hourglass indicates a current task in an externally waiting project. Status is derived from the existing records, not changed by opening or viewing a task. Unspecified milestones remain unspecified. Task numbering uses recorded order or an existing M-number rather than a Notion UUID.
+
+The Notion adapter preserves supported rich-text block types, headings, nested lists, checkboxes, text annotations and links. The reader builds DOM elements, never injects HTML, and permits only HTTP(S) links without credentials. Unsupported blocks are not reproduced; use the original Notion page for full fidelity. Section extraction understands existing Chinese headings and corresponding English labels; the expandable original text remains available. Step lists without recorded checkbox states are ordinary lists. No database migration or write access needed. The completion preview is hypothetical, only shown for a defined current milestone with known chapter weights/statuses; a next defined task is a preview, not automatic unlocking. No new points or XP system.
+
 ### Achievement feedback (V0.0.4)
 
 When an already-known Notion milestone changes from current/todo to done, Nexus can show a non-blocking celebration with the completed task, animated chapter progress (only when the same milestone scope can be compared), and a varied message. Chapter completion and explicit external-wait-to-actionable transitions have their own message types. Multiple simultaneous changes are grouped without summing unrelated chapter progress.
@@ -211,6 +217,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.0.6: readable structured Notion task content, work-focused standalone quest detail and current-task tracker, status icons, real milestone numbering, conditional completion progress and next-task preview. Existing themes and data schema retained. Browser and live-data acceptance pending.
 
 - V0.0.5: persistent local card ordering via pointer drag grip and keyboard, filtered-slot preservation, explicit refresh loading/animated result states, and manual cache bypass. Notion schema unchanged. Browser end-to-end acceptance pending.
 

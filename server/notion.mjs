@@ -1,3 +1,4 @@
+import {taskDetail} from "./task-content.mjs";
 import {readFile} from "node:fs/promises";
 import {setTimeout as sleep} from "node:timers/promises";
 const defaults=JSON.parse(await readFile(new URL("../config/field-map.example.json",import.meta.url),"utf8"));
@@ -12,7 +13,7 @@ export function normalizeProject(page,map=defaults.projects){const get=k=>proper
 const blockText=b=>rich(b[b.type]?.rich_text);
 function flatten(blocks){return blocks.flatMap(b=>[b,...flatten(b.children||[])]);}
 export function textBody(blocks){return flatten(blocks).filter(b=>!["child_database","child_page","table","table_row"].includes(b.type)).map(b=>{const text=blockText(b);return b.type==="to_do"?(b.to_do.checked?"[x] ":"[ ] ")+text:text;}).filter(Boolean).join("\n");}
-function milestoneDetail(blocks){const out={objective:"",steps:[],acceptance:"",dependency:"",evidence:"",body:textBody(blocks)};let section="";for(const b of flatten(blocks)){const t=blockText(b);if(!t)continue;if(b.type.startsWith("heading_")){section=t;continue;}if(b.type==="to_do"||b.type==="bulleted_list_item"||b.type==="numbered_list_item"){out.steps.push((b.type==="to_do"&&b.to_do.checked?"[已勾选] ":"")+t);continue;}if(/^(目标|任务目标)[：:]/.test(t))out.objective=t.replace(/^(目标|任务目标)[：:]\s*/,"");else if(/^(依赖)[：:]/.test(t))out.dependency=t.replace(/^依赖[：:]\s*/,"");else if(/完成依据|完成证据/.test(t.slice(0,8)))out.evidence=t;else if(/^(验收|完成条件)/.test(t)||/完成条件|验收/.test(section))out.acceptance+=(out.acceptance?"\n":"")+t;else if(!out.objective)out.objective=t;}return out;}
+function milestoneDetail(blocks){return {...taskDetail(blocks),body:textBody(blocks)};}
 const norm=s=>String(s||"").normalize("NFKC").replace(/\s+/g,"").replace(/\(本地\)$/,"");
 const chapterPrefix=s=>String(s||"").match(/^\s*(\d+)\b/)?.[1];
 export function attachChapters(p,milestones){const groups=new Map();for(const m of milestones){if(!m.chapter){p.warnings.push("有未分配章节的里程碑");continue;}if(!groups.has(m.chapter))groups.set(m.chapter,[]);groups.get(m.chapter).push(m);}
