@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.7 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.0.8 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -181,7 +181,7 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 - Switch Cyber (dark) / Woodland (warm cream) themes and Grid / List layouts independently; preferences are saved in the browser.
 - Desktop dashboard uses three independent panes: compact project cards/list on the left, selected project tracker in the middle, daily plan on the right. Narrow screens adapt to stacked sections. Twelve fictional projects test density; the number visible at once depends on viewport size and expanded details.
 - Click any non-interactive area of a project card (or focus it and press Enter/Space) to select it. Buttons and links keep their own behavior. Click lifecycle, priority or responsibility tags to filter; filters intersect, click again to clear a category or use the clear button. Click the milestone count to open a small floating history panel above the count when space permits, otherwise below; it never changes card height. Click a node for evidence or next action. Full project and daily plan pages remain available.
-- Priority-tinted cards use 16 fixed low-saturation color presets in a 4×4 palette, with per-project overrides and a reset to priority defaults stored only in browser localStorage. Existing free-form overrides are mapped to the nearest preset in RGB space. Status tags align on the right; project names and next actions can wrap without ellipsis. Fonts in the left pane are larger.
+- Priority-tinted cards use 16 fixed low-saturation color presets in a 4×4 palette, with per-project overrides and a reset to priority defaults stored only in browser localStorage. Existing free-form overrides are mapped to the nearest preset in RGB space. Status tags align on the right; project names and next actions can wrap without ellipsis. Card next actions use normal font weight. The same 16 color values are retained; card tint strength is 32% in Cyber and 40% in Woodland (previously 16%), with 60% tint in the border and a 4px solid tint stripe. Card-local text colors maintain legibility. Fonts in the left pane are larger.
 - Drag the grip at the left of a project title onto another visible card to move it to that card's position (intervening visible cards shift). The grip also supports arrow keys and pointer input including touch. The local order is stored by stable project ID, independently for Demo and Notion, and persists through refresh, theme/layout changes and reloads. With filters active, only visible positions are reordered; hidden positions stay fixed. New projects append after remembered IDs. No changes to Notion. Clearing site storage resets these preferences.
 - Live mode automatically reads Notion every 60 seconds while visible and on return to the tab; manual refresh is also available. The refresh button widens, shows a spinner and disables duplicate clicks while a request is active; manual refresh displays a brief floating result under the button (success, partial/attention, or error). Automatic requests display loading but no result toast. OS reduced-motion preferences are respected. Manual refresh bypasses the local 15-second snapshot and block caches when starting a new request; an in-flight request is shared. The server otherwise caches successful snapshots for 15 seconds, paginates and throttles API requests, and retries rate limits. Read failures retain previous display with an error; no fake data fallback. Polling does not perform AI synchronization.
 - Notion source links appear in live mode. The read-only adapter reads project fields, accessible child milestone databases and task text, and today's plan table using the configured timezone. If a chapter lacks tasks, explicit Notion counts may be displayed without inventing history or next-task gain. Inconsistent counts are flagged; unknown values are not fabricated. Daily plan requires the README table headings. No Notion writes.
@@ -218,7 +218,9 @@ Public repository: generic source code, schema, templates, documentation and fic
 
 ### Changelog
 
-- V0.0.7: right-aligned card status tags, wrapping project titles and next actions, fixed 16-color palette with migration of legacy colors. Card dragging confirmed by user; new visual changes pending browser acceptance.
+- V0.0.8: stronger color differentiation in both themes, preserved preset selections and solid color stripe even on selected cards, regular-weight card Next Action. User confirmed V0.0.7 tag alignment and color switching; new styling pending visual acceptance.
+
+- V0.0.7: right-aligned card status tags, wrapping project titles and next actions, fixed 16-color palette with migration of legacy colors. Card dragging, right-aligned tags and color switching confirmed by user; further visual refinements in V0.0.8.
 
 - V0.0.6: readable structured Notion task content, work-focused standalone quest detail and current-task tracker, status icons, real milestone numbering, conditional completion progress and next-task preview. Existing themes and data schema retained. Browser and live-data acceptance pending.
 
