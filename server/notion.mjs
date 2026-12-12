@@ -8,7 +8,7 @@ export async function readConfig(env){if(!env.NOTION_API_KEY)throw Error("请在
 const rich=a=>Array.isArray(a)?a.map(x=>x.plain_text??x.text?.content??"").join(""):"";
 export function property(page,name){const p=page.properties?.[name];if(!p)return null;const v=p[p.type];switch(p.type){case"title":case"rich_text":return rich(v);case"select":case"status":return v?.name??null;case"number":case"checkbox":return v??null;case"date":return v?[v.start,v.end].filter(Boolean).join(" / "):null;case"people":return v?.map(x=>x.name||x.id).join("、")||null;case"place":return v?.name||v?.address||null;case"relation":return v?.map(x=>x.id)||[];default:return typeof v==="string"?v:null;}}
 const actionMap={"等我行动":"self","等待他人":"external","双方并行":"parallel","暂无需行动":"inactive","待确认":"unknown"};
-const milestoneMap={"已完成":"done","当前任务":"current","未开始":"todo"};
+export const milestoneMap={"已完成":"done","当前任务":"current","进行中":"in_progress","未开始":"todo"};
 export function normalizeProject(page,map=defaults.projects){const get=k=>property(page,map[k]);const p={id:page.id,url:page.url??null,name:get("name")||"未命名项目",status:get("status")||"待确认",actionStatus:actionMap[get("actionStatus")]||"unknown",priority:get("priority")||"未设定",currentChapter:get("chapter"),currentMilestone:get("currentMilestone"),reportedCounts:{done:get("done"),total:get("total")},overallProgress:get("overallProgress"),chapters:[],currentChapterId:null,warnings:[]};for(const k of ["basis","completed","blocker","waitingFor","nextAction","date","owner","syncedAt","source","location"])p[k]=get(k);return p;}
 const blockText=b=>rich(b[b.type]?.rich_text);
 function flatten(blocks){return blocks.flatMap(b=>[b,...flatten(b.children||[])]);}

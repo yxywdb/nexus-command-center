@@ -1,6 +1,6 @@
 import {completionKey,pendingCompletions,incompleteProject} from "../completion.js";
 import {chapterProgress} from "../domain.js";
-const known=m=>["todo","current","done"].includes(m.status);
+const known=m=>["todo","current","in_progress","done"].includes(m.status);
 const scope=c=>(c?.milestones||[]).map(m=>[String(m.id),m.weight]).sort((a,b)=>a[0].localeCompare(b[0]));
 const sameScope=(a,b)=>JSON.stringify(scope(a))===JSON.stringify(scope(b));
 const incomplete=incompleteProject;

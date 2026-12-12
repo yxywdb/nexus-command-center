@@ -1,0 +1,10 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {milestoneMap} from "../server/notion.mjs";
+import {chapterProgress,milestoneLabels} from "../public/domain.js";
+import {questState,questReward} from "../public/quest.js";
+import {detectRewards} from "../public/rewards/engine.js";
+import {observedProgress} from "../public/journey.js";
+const snap=(a,b)=>({source:"notion",projects:[{id:"p",name:"Example",currentChapterId:"c",actionStatus:"self",chapters:[{id:"c",title:"Example chapter",milestones:[{id:"a",title:"First",status:a,weight:1},{id:"b",title:"Second",status:b,weight:1}]}]}]});
+test("four states map and nonfocused started work is shown accurately",()=>{assert.equal(milestoneMap["进行中"],"in_progress");assert.equal(milestoneLabels.in_progress,"进行中");assert.equal(questState({}, {status:"in_progress"}).label,"进行中");});
+test("switch focus without completing a task, while preserving gain preview",()=>{const old=snap("current","todo"),next=snap("in_progress","current"),p=next.projects[0],c=p.chapters[0];assert.equal(chapterProgress(c).done,0);assert.equal(chapterProgress(c).gain,50);assert.equal(questReward(p,c,c.milestones[1]).gain,50);assert.deepEqual(detectRewards(old,next),[]);assert.deepEqual(observedProgress(old,next,"2026-01-01","t"),[]);});
+test("nonfocused in-progress task completion remains a genuine completion",()=>{const old=snap("in_progress","current"),next=snap("done","current");assert.equal(detectRewards(old,next).length,1);assert.equal(observedProgress(old,next,"2026-01-01","t").filter(e=>e.kind==="task").length,1);});

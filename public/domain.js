@@ -1,5 +1,5 @@
 export const actionLabels={self:"等我行动",external:"等待他人",parallel:"双方并行",inactive:"暂无需行动",unknown:"待确认"};
-export const milestoneLabels={done:"已完成",current:"当前任务",todo:"未开始"};
+export const milestoneLabels={done:"已完成",current:"当前任务",in_progress:"进行中",todo:"未开始"};
 export function chapterProgress(chapter){
  const ms=chapter?.milestones;
  if(!Array.isArray(ms)||!ms.length){

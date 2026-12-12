@@ -5,7 +5,7 @@ export function journeyDay(now=new Date(),zone){
  return ["year","month","day"].map(k=>parts.find(x=>x.type===k).value).join("-");
 }
 const incomplete=p=>(p.warnings||[]).some(w=>/读取不完整|匹配有歧义|读取失败|未读取到对应任务/.test(w));
-const known=m=>["todo","current","done"].includes(m?.status);
+const known=m=>["todo","current","in_progress","done"].includes(m?.status);
 const id=(...a)=>JSON.stringify(a);
 export function observedProgress(previous,next,day,at){
  if(!previous||previous.source!=="notion"||next?.source!=="notion")return [];

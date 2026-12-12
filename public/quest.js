@@ -1,6 +1,7 @@
 // Shared, read-only task presentation rules.
 export function questState(project,m){
  if(m.status==="done")return {kind:"done",icon:"✓",label:"已完成"};
+ if(m.status==="in_progress")return {kind:"in-progress",icon:"◐",label:"进行中"};
  if(m.status==="current"){
   if(project.actionStatus==="external")return {kind:"waiting",icon:"⌛",label:"等待外部条件"};
   if(["self","parallel"].includes(project.actionStatus))return {kind:"ready",icon:"!",label:"当前任务"};
@@ -19,11 +20,11 @@ export function findQuest(projects,route){
 }
 export function questReward(project,c,m){
  const ms=c.milestones||[];
- if(c.id!==project.currentChapterId||m.status!=="current"||ms.some(x=>!["done","todo","current"].includes(x.status)||!Number.isFinite(x.weight)||x.weight<0))return null;
+ if(c.id!==project.currentChapterId||m.status!=="current"||ms.some(x=>!["done","todo","current","in_progress"].includes(x.status)||!Number.isFinite(x.weight)||x.weight<0))return null;
  const total=ms.reduce((s,x)=>s+x.weight,0);if(total<=0)return null;
  const done=ms.filter(x=>x.status==="done").reduce((s,x)=>s+x.weight,0);
  const from=Math.round(done/total*100),to=Math.round((done+m.weight)/total*100);
- const next=ms.slice(ms.indexOf(m)+1).find(x=>x.status==="todo"||x.status==="current");
+ const next=ms.slice(ms.indexOf(m)+1).find(x=>x.status==="todo"||x.status==="current"||x.status==="in_progress");
  return {from,to,gain:to-from,next:next?.title??null,chapterComplete:ms.every(x=>x===m||x.status==="done")};
 }
 export function safeLink(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.href:null;}catch{return null;}}

@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.1.0 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.1.1 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -102,13 +102,13 @@ The pilot stores counts explicitly. Until automated relation-based aggregation e
 | 所属项目 | Relation to Projects |
 | 章节 | Select (add chapter options as needed) |
 | 顺序 | Number |
-| 状态 | Status: 未开始 / 当前任务 / 已完成 |
+| 状态 | Status: 未开始 / 当前任务 / 进行中 / 已完成 |
 | 完成 | Checkbox |
 | 下一步 | Rich text |
 | Completed At | Date with time and timezone |
 | Completed By | Rich text (optional confirmation source) |
 
-For existing milestone sources, add `Completed At` (Date with time) and optional `Completed By` (rich text) without backfilling unknown historical dates. The default field map reads both; missing fields remain compatible. Use 状态 as the authoritative milestone state and keep 完成 consistent (checked exactly when 已完成). Preserve completed chapters; select the current chapter before counting. Never assume every project has a milestone database. Task page body holds objective, checklist, dependencies, acceptance criteria, and evidence. The UI must discover or configure per-project milestone data sources rather than assume a single global ID.
+For existing milestone sources, add `Completed At` (Date with time) and optional `Completed By` (rich text) without backfilling unknown historical dates. The default field map reads both; missing fields remain compatible. Use 状态 as the authoritative milestone state and keep 完成 consistent (checked exactly when 已完成). `当前任务` is the one explicitly selected focus per project; `进行中` preserves started but unfinished work that is not the current focus. Both are incomplete, so switching focus does not change completion counts, timestamps or achievement rewards. Older milestone databases with only three statuses still work; add `进行中` to the in-progress status group without removing or renaming existing options. Nexus remains read-only. Preserve completed chapters; select the current chapter before counting. Never assume every project has a milestone database. Task page body holds objective, checklist, dependencies, acceptance criteria, and evidence. The UI must discover or configure per-project milestone data sources rather than assume a single global ID.
 
 **Daily Plan** (one row per local calendar date)
 
@@ -132,6 +132,8 @@ Replace the placeholders privately. These instructions may be saved where suppor
 只记录已确认的成果与真实卡点，区分讨论、建议和已完成工作。维护状态、推进状态、Waiting For、Next Action、优先级、信息来源和最近同步；不因缺少信息覆盖可靠历史。等待别人且我无可执行任务=等待他人；有并行任务=双方并行；我可推进且无外部等待=等我行动；证据不足=待确认。Next Action 必须具体，等待他人时记录需要谁提供什么，未知就标明未知。
 
 若项目有章节和里程碑，先读取现有任务，只有满足验收条件才标记已完成；同步完成复选框；首次确认完成时同时写入 Completed At（有可靠实际完成时间则使用它，否则用本次确认时间，含时区）及可选 Completed By。历史已完成但时间未知保持空白，不用页面编辑时间或当前时间冒充历史完成时间；保持已有时间戳，重新打开任务时先保留原完成证据于任务记录并清空当前 Completed At/Completed By。新建里程碑数据库按 schema 包含这两个属性，旧库缺少时仅增列、不覆盖历史数据。重新计算当前章节已完成/总数，更新当前关卡和下一步。保留已完成章节，未来方向未明确时留待解锁。不要凭空估算总进度或为了提高百分比拆分已完成任务。
+
+当我明确说“把当前任务切换到……”时，先读取目标项目及里程碑，按稳定 ID 确认唯一目标，核实章节和依赖。将原当前任务（未完成）改为进行中，保留已开展工作的证据和下一步；将目标未完成任务改为当前任务，保证每个项目只有一个当前任务。同步维护项目的当前章节、当前关卡、Next Action、推进状态、Waiting For 与章节计数；不把切换当成完成，不勾选完成或新增 Completed At，不删除历史。目标已完成、依赖未满足、跨章节切换含义不明或出现多个当前任务时先确认，写入失败则读回核实并报告不一致。不要仅凭浏览任务推断切换。新增或旧里程碑库需要兼容四状态：未开始、当前任务、进行中、已完成。
 
 我要求安排今天时，结合可执行任务、截止时间、依赖和已有日历（如已授权），仅规划剩余时间，保留休息和缓冲。等待他人的项目只安排有依据的跟进。更新当天唯一的日程记录，不删除手工内容或已过时间块；不自动修改外部日历。
 
@@ -232,6 +234,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.1.1: recognize the optional `进行中` milestone status in Notion, task icons, progress previews, and completion detection. GPT/Dot explicit focus-switch instructions documented; Nexus remains read-only. Switching focus is not completion. No changes to card chapter labels, step expansion, chapter weighting, or celebration grouping.
 
 - V0.1.0: optional Notion completion timestamps, timestamp-based daily review, persistent offline completion replay and integrated task tracker. Backward compatible with untimestamped tasks; existing reward grouping and progress formula unchanged. Live browser acceptance pending.
 

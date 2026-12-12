@@ -3,3 +3,5 @@
 
 /* The middle column itself is the tracker: no nested card or duplicate heading. */
 .mission .quest-tracker{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 4px;gap:6px}.mission .quest-tracker .action{font-weight:400;overflow-wrap:anywhere}
+
+.quest-state.in-progress .quest-symbol{color:var(--accent)}
