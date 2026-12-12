@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.1.2 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.1.3 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -200,9 +200,11 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 | V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
 | V0.4 | Daily plan, refresh/sync indicators and responsive layout |
 
-### Task tracker and detail (V0.0.6)
+### Task tracker and detail (V0.1.3)
 
-The middle pane merges project Next Action with the current milestone, shows up to three non-identical action steps, relevant waiting/blockers, and a link to a standalone task detail page. The project Next Action and milestone objectives remain independent data; full objectives stay on the task detail page. Chapters and milestone names remain normal work terminology; task details have Quest, Objectives, Requirements, Completion Criteria and Quest History sections. A gold exclamation mark indicates a current actionable milestone; an hourglass indicates a current task in an externally waiting project. Status is derived from the existing records, not changed by opening or viewing a task. Unspecified milestones remain unspecified. Task numbering uses recorded order or an existing M-number rather than a Notion UUID.
+In the tracker, click the underlined “另有 N 项行动步骤” or use Enter/Space to show all steps in one continuous list. Click “收起剩余行动步骤” below the last step to restore the preview. Blank steps, repeated lines, the task title and Next Action are excluded before counting. Three or fewer steps need no toggle. Try Atlas in demo mode. Refresh keeps the same task expanded; switching projects or tasks resets it. Only the expanded task path is kept in this tab’s session storage. If storage is unavailable, data refresh still preserves expansion until the page is reloaded.
+
+The middle pane merges project Next Action with the current milestone, initially shows up to three distinct action steps, relevant waiting/blockers, and a link to a standalone task detail page. The project Next Action and milestone objectives remain independent data; full objectives stay on the task detail page. Chapters and milestone names remain normal work terminology; task details have Quest, Objectives, Requirements, Completion Criteria and Quest History sections. A gold exclamation mark indicates a current actionable milestone; an hourglass indicates a current task in an externally waiting project. Status is derived from the existing records, not changed by opening or viewing a task. Unspecified milestones remain unspecified. Task numbering uses recorded order or an existing M-number rather than a Notion UUID.
 
 The Notion adapter preserves supported rich-text block types, headings, nested lists, checkboxes, text annotations and links. The reader builds DOM elements, never injects HTML, and permits only HTTP(S) links without credentials. Unsupported blocks are not reproduced; use the original Notion page for full fidelity. Section extraction understands existing Chinese headings and corresponding English labels; the expandable original text remains available. Step lists without recorded checkbox states are ordinary lists. No database migration or write access needed. The completion preview is hypothetical, only shown for a defined current milestone with known chapter weights/statuses; a next defined task is a preview, not automatic unlocking. No new points or XP system.
 
@@ -235,6 +237,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.1.3: expand remaining tracker objectives inline with a keyboard-accessible text button. No Notion changes or migration required.
 
 - V0.1.2: original synthesized victory sound on observed completion (opt-in); persist pending achievements until a trusted page click, settle the full accumulated batch once, silently recover offline completions, retain independent daily review and reduced-motion settings. No Notion schema or permissions change. Browser/audio acceptance pending.
 

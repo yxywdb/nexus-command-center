@@ -1,4 +1,4 @@
-import {questState,questNumber,questPath,questReward,safeLink} from "../quest.js";
+import {questState,questNumber,questPath,questReward,safeLink,trackerSteps} from "../quest.js";
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function link(label,href){const a=el("a","quest-link",label);a.href=href;return a;}
 function appendRuns(n,runs){for(const r of runs||[]){let x=document.createTextNode(r.text??"");for(const [flag,tag] of [["code","code"],["bold","strong"],["italic","em"],["underline","u"],["strike","s"]])if(r[flag]){const wrap=el(tag);wrap.append(x);x=wrap;}const href=safeLink(r.href);if(href){const a=link("",href);a.target="_blank";a.rel="noopener noreferrer";a.append(x);x=a;}n.append(x);}}
@@ -18,13 +18,51 @@ export function renderBlocks(blocks){
 export function questBadge(p,m){const s=questState(p,m),n=el("span","quest-state "+s.kind);const icon=el("span","quest-symbol",s.icon);icon.setAttribute("aria-hidden","true");n.append(icon,el("span","quest-state-label",s.label));return n;}
 function section(title,blocks,fallback){const n=el("section","quest-section");n.append(el("h4","quest-section-title",title));if(blocks?.length)n.append(renderBlocks(blocks));else if(Array.isArray(fallback)&&fallback.length){const ul=el("ol","quest-steps");for(const s of fallback)ul.append(el("li","",s));n.append(ul);}else n.append(el("p",fallback?"":"muted",fallback||"未记录"));return n;}
 export function questItem(p,c,m){const n=el("div","quest-list-item");n.append(questBadge(p,m),link([questNumber(m),m.title].filter(Boolean).join(" · "),questPath(p,c,m)));return n;}
+const expandedKey="nexus-expanded-objectives";
+let expandedTask=null;
+try{expandedTask=sessionStorage.getItem(expandedKey);}catch{}
+function rememberExpanded(path){
+ if(path===expandedTask)return;
+ expandedTask=path;
+ try{
+  if(path)sessionStorage.setItem(expandedKey,path);
+  else sessionStorage.removeItem(expandedKey);
+ }catch{} // In-memory state still survives dashboard refreshes.
+}
+function appendObjectives(n,p,c,m,action){
+ const {preview,remaining}=trackerSteps(m,action);
+ if(!preview.length){rememberExpanded(null);return;}
+ const list=el("ul","quest-steps");
+ for(const step of preview)list.append(el("li","",step));
+ n.append(el("small","muted","行动步骤 · Objectives"),list);
+ if(!remaining.length){rememberExpanded(null);return;}
+
+ const path=questPath(p,c,m);
+ const toggle=el("button","quest-steps-toggle");
+ const extra=remaining.map(step=>el("li","",step));
+ list.append(...extra);
+ list.id="tracker-steps";
+ toggle.type="button";
+ toggle.setAttribute("aria-controls",list.id);
+ function setExpanded(open){
+  for(const item of extra)item.hidden=!open;
+  toggle.setAttribute("aria-expanded",String(open));
+  toggle.textContent=open?"收起剩余行动步骤":"另有 "+remaining.length+" 项行动步骤";
+  rememberExpanded(open?path:null);
+ }
+ setExpanded(expandedTask===path);
+ toggle.addEventListener("click",()=>{
+  const open=toggle.getAttribute("aria-expanded")==="true";
+  setExpanded(!open);
+  if(open)toggle.scrollIntoView({block:"nearest"});
+ });
+ n.append(toggle);
+}
 export function questTracker(p,c,m){
  const n=el("section","quest-tracker");
  if(m)n.append(questItem(p,c,m));else n.append(el("p","muted",p.actionStatus==="external"?"等待外部条件；当前任务尚未指定":"尚未指定当前任务"));
  const action=String(p.nextAction||m?.next||"待确认").trim();n.append(el("small","muted","Next Action"),el("p","action",action));
- const norm=s=>String(s||"").normalize("NFKC").replace(/\s+/g,"").replace(/[。；;，,！!]+$/,"");
- const steps=[...new Set(m?.steps||[])].filter(s=>norm(s)!==norm(action)&&norm(s)!==norm(m?.title));
- if(steps.length){n.append(el("small","muted","行动步骤 · Objectives"));const ul=el("ul","quest-steps");for(const s of steps.slice(0,3))ul.append(el("li","",s));n.append(ul);if(steps.length>3)n.append(el("small","muted","另有 "+(steps.length-3)+" 项行动步骤"));}
+ appendObjectives(n,p,c,m,action);
  const useful=v=>v&&!/^(无|暂无|无等待|无卡点|未设定|不适用|暂无已确认的外部等待事项)[。.]?$/.test(String(v).trim());
  for(const [label,value] of [["Waiting For",p.waitingFor],["卡点",p.blocker]])if(useful(value))n.append(el("small","muted",label),el("p","quest-objective-preview",value));
  if(m){const r=questReward(p,c,m);if(r)n.append(el("p","gain","完成后 +"+r.gain+" pp · "+r.to+"%"));n.append(link("查看完整任务说明",questPath(p,c,m)));}

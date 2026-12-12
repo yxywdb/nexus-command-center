@@ -5,3 +5,17 @@
 .mission .quest-tracker{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 4px;gap:6px}.mission .quest-tracker .action{font-weight:400;overflow-wrap:anywhere}
 
 .quest-state.in-progress .quest-symbol{color:var(--accent)}
+.quest-steps-toggle{
+ justify-self:start;
+ margin-top:-8px;
+ padding:3px 0;
+ min-height:26px;
+ border:0;
+ border-radius:3px;
+ background:transparent;
+ color:var(--muted);
+ font-size:12px;
+ text-decoration:underline;
+ text-underline-offset:3px;
+}
+.quest-steps-toggle:hover{ text-decoration-thickness:2px }

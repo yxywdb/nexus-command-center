@@ -9,6 +9,13 @@ export function questState(project,m){
  }
  return {kind:m.status==="todo"?"todo":"neutral",icon:"○",label:m.status==="todo"?"未开始":"状态待确认"};
 }
+// Count only objectives that add information to the compact tracker.
+export function trackerSteps(m,action){
+ const norm=s=>String(s||"").normalize("NFKC").replace(/\s+/g,"").replace(/[。；;，,！!]+$/,"");
+ const excluded=new Set(["",norm(action),norm(m?.title)]);
+ const steps=[...new Set((m?.steps||[]).map(s=>s.trim()))].filter(s=>!excluded.has(norm(s)));
+ return {preview:steps.slice(0,3),remaining:steps.slice(3)};
+}
 export function questNumber(m){
  if(/^M\d+\b/i.test(m.title||""))return "";
  return Number.isFinite(m.order)?"M"+String(m.order).padStart(2,"0"):"";
