@@ -1,3 +1,4 @@
+import {attachReorder,cancelDrag} from "./reorder.js";
 import {openHistory,closeHistory,applyCardColor,colorControl} from "./preferences.js";
 import {activeChapter,chapterProgress,actionLabels,milestoneLabels,visibleProjects} from "../domain.js";
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -37,7 +38,7 @@ function projectCard(p,selected,onSelect,filters,onFilter){
  const c=activeChapter(p),pr=chapterProgress(c),prog=el("div","compact-progress");
  const r=el("div","progress-head");r.append(el("strong","percent",pr?pr.current+"%":"未定义"),milestoneHistory(p));prog.append(r);if(pr)prog.append(bar(pr));
  const next=el("p","action",p.nextAction||"待确认");next.title=p.nextAction||"待确认";
- a.append(title,h,prog,next);
+ const heading=el("div","project-heading");const grip=el("button","drag-handle","⠿");grip.type="button";grip.title="拖动调整顺序；也可使用方向键";grip.setAttribute("aria-label","调整 "+p.name+" 的顺序（拖动或方向键）");heading.append(grip,title);a.append(heading,h,prog,next);
  const links=el("div","card-links");if(pr&&c.milestones.some(m=>m.status==="current"))links.append(el("small","gain","+"+pr.gain+" pp → "+pr.after+"%"));links.append(link("详情",path(p.id)),colorControl(a,p));if(p.url)links.append(external(p.url,"Notion"));
  const disclosure=more("更多",fields([["当前章节",c?.title],["Waiting For",p.waitingFor],["当前卡点",p.blocker],["已完成事项",p.completed],["最近同步",p.syncedAt]]));disclosure.dataset.summaryId=p.id;a.append(links,disclosure);return a;
 }
@@ -55,7 +56,7 @@ function filterBar(filters,onFilter,projects){
  for(const v of [...new Set(projects.map(p=>p.priority||"未设定"))])tags.append(filterTag(v+"优先级","priority",v,filters,onFilter,"priority-"+(v==="高"?"high":v==="中"?"medium":"low")));
  const clear=el("button","clear-filter","清除筛选");clear.type="button";clear.onclick=()=>onFilter({query:"",status:"all",lifecycle:"all",priority:"all"});tags.append(clear);wrap.append(tags);return wrap;
 }
-export function render({snapshot:s,selected,filters,route,onSelect,onFilter}){closeHistory();const app=document.getElementById("app");const id=route.startsWith("#/project/")?route.slice(10):null;let decoded;try{decoded=id?decodeURIComponent(id):null;}catch{}if(id){const p=s.projects.find(x=>x.id===decoded);app.replaceChildren(p?projectDetail(p):section("找不到项目",link("返回总览","#/")));return;}if(route==="#/plan"){app.replaceChildren(section("每日工作计划",daily(s.dailyPlan,true)));return;}
+export function render({snapshot:s,selected,filters,route,onSelect,onFilter,onMove}){cancelDrag();closeHistory();const app=document.getElementById("app");const id=route.startsWith("#/project/")?route.slice(10):null;let decoded;try{decoded=id?decodeURIComponent(id):null;}catch{}if(id){const p=s.projects.find(x=>x.id===decoded);app.replaceChildren(p?projectDetail(p):section("找不到项目",link("返回总览","#/")));return;}if(route==="#/plan"){app.replaceChildren(section("每日工作计划",daily(s.dailyPlan,true)));return;}
 const stats=el("div","stats");for(const [k,v] of [["全部项目",s.projects.length],["可由我推进",s.projects.filter(p=>["self","parallel"].includes(p.actionStatus)).length],["正在等待外部",s.projects.filter(p=>["external","parallel"].includes(p.actionStatus)).length]]){const x=el("div","stat");x.append(el("small","muted",k),el("strong","",v));stats.append(x);}
-const list=el("div","projects");const shown=visibleProjects(s.projects,filters);const tracked=shown.find(p=>p.id===selected)??shown[0];list.append(...shown.map(p=>projectCard(p,tracked?.id,onSelect,filters,onFilter)));if(!shown.length)list.append(el("p","muted","没有匹配项目"));
+const list=el("div","projects");const shown=visibleProjects(s.projects,filters);const tracked=shown.find(p=>p.id===selected)??shown[0];list.append(...shown.map(p=>projectCard(p,tracked?.id,onSelect,filters,onFilter)));if(!shown.length)list.append(el("p","muted","没有匹配项目"));if(onMove)attachReorder(list,onMove);
 const work=el("div","workspace");const left=section("01 / 项目总览 · "+shown.length+" / "+s.projects.length,stats,filterBar(filters,onFilter,s.projects),list);left.classList.add("project-pane");const center=section("02 / 当前任务追踪",mission(tracked));center.classList.add("mission-pane");const right=section("03 / 今日计划",daily(s.dailyPlan));right.classList.add("daily-pane");work.append(left,center,right);app.replaceChildren(work);}
