@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: design and setup documentation. The runnable frontend and live Notion adapter are not implemented in this commit.** The configuration contract below is proposed for the first implementation.
+**Current status: V0.0.1 functional local frontend prototype.** The dashboard uses fictional data; the live Notion adapter is not implemented. The configuration contract below remains proposed.
 
 ## 1. Architecture
 
@@ -165,12 +165,28 @@ Check connectivity before enabling live mode. In demo mode, use fictional data o
 
 ## 4. Local deployment and development roadmap
 
-Planned setup: clone this repository, install the documented Node.js version/dependencies, configure local files, start the server, and open its localhost URL in a browser. Exact commands will be added when a runnable version is committed.
+### Run the demo locally
+
+Requires Node.js 20 or newer and Git. No dependencies or build step.
+
+```sh
+git clone https://github.com/yxywdb/nexus-command-center.git
+cd nexus-command-center
+npm start
+```
+
+Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `npm test` for domain/provider unit tests. Use `NEXUS_PORT` to override port 4173. The server binds only to 127.0.0.1. The demo works without Notion credentials or internet access after cloning.
+
+- Switch Cyber (dark) / Woodland (warm cream) themes and Grid / List layouts independently; preferences are saved in the browser.
+- Filter by action status or search. Click project names to select the task tracker; expand card summaries, chapters and milestones, or open the full project detail page. All pilot project fields and milestone details are represented. The daily plan has its own detail page.
+- Notion source links are rendered only when an actual validated URL is present; demo links are disabled. All data is fictional; no edits or background synchronization occur. Read-only live integration is planned.
+- Code: `public/domain.js` (rules), `public/data/` (providers), `public/ui/` (renderer), `public/themes/` (styles), `public/layouts.css` (layout), `server.mjs` (local server). Snapshot contract: `projects[]` with canonical fields and `chapters[]` / `milestones[]`, and `dailyPlan` with metadata and `entries[]`. The HTTP provider is a future integration seam, not an active endpoint.
+
 
 | Stage | Goal |
 |---|---|
-| V0.0 | Local web scaffold, canonical data model, fictional fixtures |
-| V0.1 | Independent Cyber/Woodland themes and grid/list layouts |
+| V0.0 | Local web scaffold, canonical data model, fictional fixtures (implemented) |
+| V0.1 | Refine independent Cyber/Woodland themes and grid/list layouts (initial prototype implemented) |
 | V0.2 | Private read-only Notion adapter, configuration and validation |
 | V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
 | V0.4 | Daily plan, refresh/sync indicators and responsive layout |
@@ -182,5 +198,7 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- 2026-12-12: V0.0.1 local demo with independent themes/layouts, project search/filter, chapter progress, expandable details and daily plan; live Notion data remains pending.
 
 - 2026-12-12: Establish local-first architecture, pilot schema, workspace bootstrap and update prompts, proposed private configuration, and README maintenance policy. Runtime and live adapter pending.

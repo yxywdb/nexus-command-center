@@ -1,0 +1,6 @@
+import {demo} from "./demo.js";
+export class DemoProvider{async getSnapshot(){return structuredClone(demo);}}
+export class HttpProvider{
+ constructor(endpoint="/api/dashboard"){this.endpoint=endpoint;}
+ async getSnapshot(){const r=await fetch(this.endpoint,{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error("数据读取失败："+r.status);const s=await r.json();if(!Array.isArray(s.projects)||!s.dailyPlan||!Array.isArray(s.dailyPlan.entries))throw Error("无效的数据结构");return s;}
+}
