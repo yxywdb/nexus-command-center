@@ -1,2 +1,186 @@
-# nexus-command-center
-AI-powered personal command center with progressive roadmaps, gamified milestones, and intelligent daily planning.
+# Nexus Command Center
+
+Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
+
+**Current status: design and setup documentation. The runnable frontend and live Notion adapter are not implemented in this commit.** The configuration contract below is proposed for the first implementation.
+
+## 1. Architecture
+
+```text
+ChatGPT / Dot -- authorized updates --> Personal Notion workspace
+                                               |
+                                      Local server-side adapter
+                                               |
+                                      Canonical data model
+                                               |
+                                  Independent theme + layout + UI
+                                               |
+                                          Local browser
+```
+
+- Notion is the source of truth; no separate project database is required.
+- Data adapter, progress calculations, UI components, themes and layouts are independent. Changing from a dark cyber theme to a warm woodland/animal theme or replacing a layout must not alter data connections.
+- The first web version will run on localhost. Remote deployment is optional and will require separate authentication and TLS.
+- Nexus does not need an OpenAI API key to display Notion data. It does not independently ingest all ChatGPT conversations. Users can explicitly say “更新到看板” / “update the dashboard” to a connected assistant.
+
+## 2. Connect ChatGPT and Dot to Notion (independent of the Nexus API token)
+
+1. In ChatGPT Settings → Plugins (or Apps, depending on the interface), locate Notion and connect your own Notion account. Select the workspace and authorize only the intended project pages/databases.
+2. Check that the connection supports write actions and approve any required creation/update confirmations. Read access alone is insufficient.
+3. In Dot's plugin settings, check that the same Notion connection is available. Dot uses shared ChatGPT plugin settings, but permissions and available actions can vary. Ask Dot to read a known private test page, then explicitly authorize a small write and verify it in Notion.
+4. Send the **workspace bootstrap prompt** below to ChatGPT or Dot, only once for the intended workspace. If a compatible workspace already exists, reuse it.
+5. Save the returned database links in a private place; configure the workspace URL in the assistant's custom instructions or ongoing project context if available. Do not publish your workspace links.
+
+Official references: [Notion app setup in ChatGPT](https://help.openai.com/en/articles/12532955-notion-app-and-setup-in-chatgpt), [Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot).
+
+### Workspace bootstrap prompt (copy and send)
+
+```text
+请使用已连接的 Notion 工具，在我授权的私人工作区中创建或复用 Nexus 个人项目工作台。必须实际创建/修改并读回验证，不要只输出文本。先查找已有兼容数据库，避免重复；不得删除已有记录或改变共享权限。若缺少写权限，停止并说明。
+
+建立以下结构，采用下面 README 的字段名称和类型（可把本 README 一起提供给你）：
+A. 项目数据库 Projects：项目生命周期状态与推进责任状态分离；显示当前章节、章节进度条、当前关卡、Next Action、Waiting For。在原看板按状态分组，添加推进状态筛选器。
+B. 每个项目的里程碑数据库 Milestones：放在项目详情页内，关联所属项目，按章节和顺序记录任务。每个任务是可点击的详情页，包含目标、步骤、依赖、验收标准和证据。建立按顺序排列的表格和按状态分组的任务看板。
+C. 每日工作计划 Daily Plan：每天仅一条记录，在页面正文的日程区块按时间排列任务；保留手工备注、已过去的时间和历史记录。
+
+只为当前已有明确目标的章节定义里程碑；未来章节标注待解锁，不能提前估算全局进度。初始阶段采用等权里程碑。当前章节完成数量和总数是可核实计数，进度条由公式计算；没有确定范围时留空。不要凭空创建我的项目、任务、进度、等待对象或截止时间。
+
+创建后逐一核对属性、选项、关联、视图、公式和读写权限，返回各数据库链接、数据库 ID 与数据源 ID（能获取时），说明哪些部分未能完成。不要索要或在聊天中输出我的 API 密钥。不要把个人信息写入公开代码库。
+```
+
+### Canonical Notion schema (v0 draft; reflects the existing pilot workspace)
+
+**Projects** (one row per stable project; use the Notion page ID as the stable identifier)
+
+| Property | Type | Meaning |
+|---|---|---|
+| 项目名称 | Title | Project name |
+| 状态 | Status | 待办需求 / 规划 / 进行中 / 已暂停 / 完成 / 已取消 |
+| 推进状态 | Select | 等我行动 (blue) / 等待他人 (orange) / 双方并行 (purple) / 暂无需行动 (gray) / 待确认 (yellow) |
+| 当前章节 | Rich text | Current chapter title |
+| 当前关卡 | Rich text | Current milestone |
+| 章节已完成 | Number | Count of completed milestones in current chapter |
+| 章节里程碑总数 | Number | Count of defined milestones in current chapter |
+| 章节进度条 | Formula | Derived current chapter progress, never written directly |
+| 预估进度（0-100） | Number | Overall project estimate only if defensible; otherwise blank |
+| 进度依据 | Rich text | Evidence and estimation basis |
+| 已完成事项 | Rich text | Verified completed work |
+| 当前卡点 | Rich text | Blockers |
+| Waiting For | Rich text | External person/item, expected deliverable, follow-up if known |
+| Next Action | Rich text | Concrete next executable action |
+| 优先级 | Select | 高 / 中 / 低 |
+| 日期 | Date | Project dates or deadline |
+| 所有者 | Person | Project owner |
+| 最近同步 | Date | Last verified sync |
+| 信息来源 | Rich text | Source and date |
+| 地点 | Place (optional) | Existing pilot property, not required by Nexus |
+
+Progress formula (Notion Formula 2.0; current chapter, equal weights):
+
+```
+if(
+  or(empty(prop("章节里程碑总数")), prop("章节里程碑总数") <= 0),
+  "",
+  lets(
+    p, min(1, max(0, prop("章节已完成") / prop("章节里程碑总数"))),
+    n, floor(10 * p),
+    style(repeat("█", n), "green") +
+    style(repeat("░", 10 - n), "gray") +
+    " " + format(round(100 * p)) + "% · " +
+    format(prop("章节已完成")) + "/" + format(prop("章节里程碑总数"))
+  )
+)
+```
+
+The pilot stores counts explicitly. Until automated relation-based aggregation exists, the assistant must recompute both counts from the milestone records after every relevant change. When all tasks are equal weight, one unfinished milestone contributes 100/N percentage points (display rounding may differ). Future chapter scope is excluded. A weighted model is a future extension, not an existing property.
+
+**Milestones** (one database per project in the pilot; chapter is a select option)
+
+| Property | Type |
+|---|---|
+| 任务 | Title |
+| 所属项目 | Relation to Projects |
+| 章节 | Select (add chapter options as needed) |
+| 顺序 | Number |
+| 状态 | Status: 未开始 / 当前任务 / 已完成 |
+| 完成 | Checkbox |
+| 下一步 | Rich text |
+
+Use 状态 as the authoritative milestone state and keep 完成 consistent (checked exactly when 已完成). Preserve completed chapters; select the current chapter before counting. Never assume every project has a milestone database. Task page body holds objective, checklist, dependencies, acceptance criteria, and evidence. The UI must discover or configure per-project milestone data sources rather than assume a single global ID.
+
+**Daily Plan** (one row per local calendar date)
+
+| Property | Type |
+|---|---|
+| 计划名称 | Title, YYYY-MM-DD 工作计划 |
+| 日期 | Date |
+| 今日重点 | Rich text |
+| 最后更新 | Date |
+| 安排依据 | Rich text |
+
+In the page body maintain a clearly identified daily schedule table with 开始时间, 结束时间, 项目, 任务, 优先级, 预期产出. Existing handwritten notes and past time blocks must be preserved.
+
+### Reusable assistant instructions (copy and send to ChatGPT and Dot)
+
+Replace the placeholders privately. These instructions may be saved where supported; otherwise paste them into a conversation when needed.
+
+```text
+我的 Nexus 工作台：项目库 <YOUR_PROJECTS_URL>；日程库 <YOUR_DAILY_PLAN_URL>。当我说“更新到看板”时，把这次对话中与项目有关的已确认进展实际写入 Notion，并读回验证。先检索已有项目、别名、目标和相关章节，按稳定 Notion 页面 ID 匹配；不同会话不代表新项目。匹配不明确时先问我，不得盲目新增。新项目只有在我确认或有明确独立目标且授权创建时才建立。
+
+只记录已确认的成果与真实卡点，区分讨论、建议和已完成工作。维护状态、推进状态、Waiting For、Next Action、优先级、信息来源和最近同步；不因缺少信息覆盖可靠历史。等待别人且我无可执行任务=等待他人；有并行任务=双方并行；我可推进且无外部等待=等我行动；证据不足=待确认。Next Action 必须具体，等待他人时记录需要谁提供什么，未知就标明未知。
+
+若项目有章节和里程碑，先读取现有任务，只有满足验收条件才标记已完成；同步完成复选框，重新计算当前章节已完成/总数，更新当前关卡和下一步。保留已完成章节，未来方向未明确时留待解锁。不要凭空估算总进度或为了提高百分比拆分已完成任务。
+
+我要求安排今天时，结合可执行任务、截止时间、依赖和已有日历（如已授权），仅规划剩余时间，保留休息和缓冲。等待他人的项目只安排有依据的跟进。更新当天唯一的日程记录，不删除手工内容或已过时间块；不自动修改外部日历。
+
+只访问指定私人工作台；不要公开私人内容或密钥。读回核实后回复更新了哪个项目、哪些字段和里程碑、当前章节进度、下一步，以及无法核实的内容。无法调用工具时明确报告失败，不要假称已更新。
+```
+
+Optional recurring assistant task: run the same matching and update rules on accessible recent context; never claim complete chat coverage. Reminders can use a separately authorized mail channel or supported notifications. Do not send sensitive details by default; obtain permission for recipients/channels. SMS is not assumed available.
+
+## 3. Configure a private Notion API connection for Nexus
+
+This is **separate** from ChatGPT/Dot's Notion connection. For the initial read-only dashboard, a Notion internal integration with read content access is sufficient. Write access will be optional later.
+
+1. Open [Notion integrations](https://www.notion.so/my-integrations), create an internal integration in your own workspace, and securely copy its secret into a local environment file. Do not paste secrets into chat.
+2. Open the project and daily-plan databases in Notion. In the page's connection menu, add the integration to the intended databases (and relevant child milestone databases if access is not inherited). Check least-privilege access. Granting ChatGPT access does not automatically grant this separate integration access.
+3. Identify the **database ID** (container) and **data source ID** (table) separately. Modern API versions expose data sources via the database retrieval response. Use the data source ID for data source queries. Do not use a view ID.
+4. Follow the [Notion API documentation](https://developers.notion.com/) for the pinned API version supported by the adapter. For example, retrieve the database with GET /v1/databases/{database_id}, then query the selected source using POST /v1/data_sources/{data_source_id}/query. The adapter must handle pagination, permission failures and rate limits.
+5. Once the adapter is implemented, copy the example configuration to private local files. Do not prefix the token with a client-exposed variable prefix (e.g. NEXT_PUBLIC_ or VITE_). Only the local server may read it.
+
+Proposed local environment (not active until implementation):
+
+```dotenv
+NOTION_API_KEY=replace_locally
+NOTION_PROJECTS_DATA_SOURCE_ID=your_projects_data_source_id
+NOTION_DAILY_PLAN_DATA_SOURCE_ID=your_daily_plan_data_source_id
+NEXUS_FIELD_MAP_PATH=private/field-map.json
+NEXUS_HOST=127.0.0.1
+NEXUS_PORT=4173
+```
+
+Proposed private field map: map normalized names to existing property names or IDs; users may customize names without touching UI code. Per-project milestone source IDs are optional mappings keyed by stable project page ID, or resolved by authorized discovery. See `config/field-map.example.json` when implemented. Existing schema above is the default mapping. IDs in Notion are personal configuration, never committed.
+
+Check connectivity before enabling live mode. In demo mode, use fictional data only; if live mode fails, show a clear error, not fabricated progress. The frontend must never receive the token.
+
+## 4. Local deployment and development roadmap
+
+Planned setup: clone this repository, install the documented Node.js version/dependencies, configure local files, start the server, and open its localhost URL in a browser. Exact commands will be added when a runnable version is committed.
+
+| Stage | Goal |
+|---|---|
+| V0.0 | Local web scaffold, canonical data model, fictional fixtures |
+| V0.1 | Independent Cyber/Woodland themes and grid/list layouts |
+| V0.2 | Private read-only Notion adapter, configuration and validation |
+| V0.3 | Chapter maps, milestone details, progress gain and responsibility status |
+| V0.4 | Daily plan, refresh/sync indicators and responsive layout |
+
+## 5. Security and documentation contract
+
+Public repository: generic source code, schema, templates, documentation and fictional test data only. Never commit API secrets, private Notion IDs/links, real snapshots, private conversations or unpublished project details. Ignore local config, logs and caches; keep credentials server-side. Default bind address is loopback. Remote access needs authenticated HTTPS and a deliberate security review. A public repository does not make your Notion workspace public.
+
+**Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
+
+### Changelog
+
+- 2026-12-12: Establish local-first architecture, pilot schema, workspace bootstrap and update prompts, proposed private configuration, and README maintenance policy. Runtime and live adapter pending.
