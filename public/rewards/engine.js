@@ -1,9 +1,10 @@
+import {completionKey,pendingCompletions,incompleteProject} from "../completion.js";
 import {chapterProgress} from "../domain.js";
 const known=m=>["todo","current","done"].includes(m.status);
 const scope=c=>(c?.milestones||[]).map(m=>[String(m.id),m.weight]).sort((a,b)=>a[0].localeCompare(b[0]));
 const sameScope=(a,b)=>JSON.stringify(scope(a))===JSON.stringify(scope(b));
-const incomplete=p=>(p.warnings||[]).some(w=>/读取不完整|匹配有歧义/.test(w));
-const key=(p,c,m)=>JSON.stringify([p.id,c.id,m.id]);
+const incomplete=incompleteProject;
+const key=(p,c,m)=>completionKey(m)||JSON.stringify([p.id,c.id,m.id]);
 export function detectRewards(previous,next,seen=new Set()){
  if(!previous||!next||previous.source!==next.source||next.source!=="notion")return [];
  const events=[];
@@ -28,10 +29,18 @@ export function detectRewards(previous,next,seen=new Set()){
  }
  return events;
 }
+export function catchUpRewards(snapshot,baseline,seen,now=Date.now()){
+ const groups=new Map();
+ for(const {p,c,m,key} of pendingCompletions(snapshot,baseline,seen,now)){
+  const k=JSON.stringify([p.id,c.id]);if(!groups.has(k))groups.set(k,{kind:"multiple",project:p.name,chapter:c.title,tasks:[],keys:[],from:null,to:null,catchUp:true});
+  const e=groups.get(k);e.tasks.push(m.title);e.keys.push(key);
+ }
+ return [...groups.values()].map(e=>({...e,kind:e.tasks.length===1?"milestone":"multiple"}));
+}
 export function groupRewards(events){
  if(events.length<=1)return events;
  const tasks=events.flatMap(e=>e.tasks.map(t=>e.project+" · "+t));
  const names=[...new Set(events.map(e=>e.project))];
- return [{kind:"multiple",project:names.join("、"),chapter:"",tasks,from:null,to:null,keys:events.flatMap(e=>e.keys),details:events.map(e=>({project:e.project,chapter:e.chapter,tasks:e.tasks,kind:e.kind,from:e.from,to:e.to}))}];
+ return [{kind:"multiple",catchUp:events.some(e=>e.catchUp),project:names.join("、"),chapter:"",tasks,from:null,to:null,keys:events.flatMap(e=>e.keys),details:events.map(e=>({project:e.project,chapter:e.chapter,tasks:e.tasks,kind:e.kind,from:e.from,to:e.to}))}];
 }
 export const previewEvent={kind:"milestone",project:"Atlas · Demo",chapter:"01 · 最小原型",tasks:["完成可交互原型"],from:40,to:60,keys:[],preview:true};

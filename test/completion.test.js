@@ -1,0 +1,10 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {completionTime,datedCompletions,pendingCompletions} from "../public/completion.js";
+import {catchUpRewards,detectRewards,groupRewards} from "../public/rewards/engine.js";
+import {datedJourney,combineJourney} from "../public/journey.js";
+const before=Date.parse("2026-01-01T01:00:00Z"),now=Date.parse("2026-01-02T00:00:00Z");
+const snap=(status="done",stamp="2026-01-01T15:30:00Z")=>({source:"notion",timeZone:"Asia/Tokyo",projects:[{id:"p",name:"Example",chapters:[{id:"c",title:"Chapter",milestones:[{id:"m",title:"Task",weight:1,status,completedAt:stamp}]}]}]});
+test("valid timestamps, no future or open tasks",()=>{assert.equal(completionTime("2026-01-01"),null);assert.equal(datedCompletions(snap("current"),now).length,0);assert.equal(datedCompletions(snap("done","2027-01-01T00:00:00Z"),now).length,0);assert.equal(datedCompletions(snap(),now).length,1);});
+test("activation and replay receipt prevent historical flood and repeat",()=>{assert.equal(pendingCompletions(snap(),null,new Set(),now).length,0);assert.equal(pendingCompletions(snap(),now,new Set(),now).length,0);const events=catchUpRewards(snap(),before,new Set(),now);assert.equal(events.length,1);assert.equal(events[0].from,null);assert.equal(events[0].catchUp,true);assert.equal(catchUpRewards(snap(),before,new Set(events[0].keys),now).length,0);});
+test("online event uses same receipt as timestamp recovery",()=>{const live=detectRewards(snap("current",null),snap());assert.equal(live.length,1);assert.equal(catchUpRewards(snap(),before,new Set(live[0].keys),now).length,0);});
+test("timestamp takes precedence over local observation and respects timezone",()=>{const dated=datedJourney(snap(),"2026-01-02",now);assert.equal(dated.length,1);assert.equal(datedJourney(snap(),"2026-01-01",now).length,0);const local={...dated[0],at:"2026-01-01T16:00:00Z",authoritative:false};assert.equal(combineJourney(snap(),[local],"2026-01-02",now).length,1);assert.equal(combineJourney(snap(),[local],"2026-01-02",now)[0].authoritative,true);assert.equal(combineJourney(snap("current",null),[local],"2026-01-02",now).length,0);});

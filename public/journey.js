@@ -1,4 +1,5 @@
-// Observed daily progress, independent of celebration settings and grouping.
+// Authoritative dated completions plus locally observed legacy transitions.
+import {datedCompletions,completionTime} from "./completion.js";
 export function journeyDay(now=new Date(),zone){
  const parts=new Intl.DateTimeFormat("en-CA",{...(zone?{timeZone:zone}:{}),year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
  return ["year","month","day"].map(k=>parts.find(x=>x.type===k).value).join("-");
@@ -27,6 +28,15 @@ export function mergeJourney(existing,events,day){
  const map=new Map();for(const e of [...existing,...events])if(e?.day===day&&typeof e.key==="string"&&["task","chapter","unblocked"].includes(e.kind)&&!map.has(e.key))map.set(e.key,e);
  return [...map.values()];
 }
+export function datedJourney(snapshot,day,now=Date.now()){
+ return datedCompletions(snapshot,now).filter(e=>journeyDay(new Date(e.at),snapshot.timeZone)===day).map(({p,c,m,at})=>({key:id("task",p.id,c.id,m.id),kind:"task",day,at:new Date(at).toISOString(),projectId:p.id,project:p.name,chapterId:c.id,chapter:c.title,taskId:m.id,title:m.title,authoritative:true}));
+}
+export function combineJourney(snapshot,observed,day,now=Date.now()){
+ const actual=datedJourney(snapshot,day,now);const known=new Map();
+ for(const p of snapshot?.projects||[])for(const c of p.chapters||[])for(const m of c.milestones||[])known.set(m.id,m);
+ const fallback=observed.filter(e=>{if(e.kind!=="task")return true;const m=known.get(e.taskId);return !m||(m.status==="done"&&completionTime(m.completedAt)===null);});
+ return mergeJourney(actual,fallback,day);
+}
 export function summarizeJourney(events){
  const groups=new Map();for(const e of events){if(!groups.has(e.projectId))groups.set(e.projectId,{id:e.projectId,name:e.project,events:[]});groups.get(e.projectId).events.push(e);}
  return {projects:[...groups.values()],tasks:events.filter(e=>e.kind==="task"),chapters:events.filter(e=>e.kind==="chapter"),unblocked:events.filter(e=>e.kind==="unblocked")};
@@ -47,5 +57,5 @@ export function todayJourney(snapshot,now=new Date()){
   return {day,demo:true,events:examples.map(([projectId,chapterId,taskId,project,title],i)=>({key:"demo-"+i,kind:"task",day,at:null,projectId,chapterId,taskId,project,title,chapter:"示例章节"}))};
  }
  let a=memory;try{const stored=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(stored))a=[...stored,...memory];}catch{storageFailed=true;}
- return {day,timeZone:snapshot?.timeZone,demo:false,storageFailed,events:mergeJourney(a,[],day)};
+ return {day,timeZone:snapshot?.timeZone,demo:false,storageFailed,events:combineJourney(snapshot,a,day,now.getTime())};
 }

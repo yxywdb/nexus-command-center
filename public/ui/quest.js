@@ -18,7 +18,18 @@ export function renderBlocks(blocks){
 export function questBadge(p,m){const s=questState(p,m),n=el("span","quest-state "+s.kind);const icon=el("span","quest-symbol",s.icon);icon.setAttribute("aria-hidden","true");n.append(icon,el("span","quest-state-label",s.label));return n;}
 function section(title,blocks,fallback){const n=el("section","quest-section");n.append(el("h4","quest-section-title",title));if(blocks?.length)n.append(renderBlocks(blocks));else if(Array.isArray(fallback)&&fallback.length){const ul=el("ol","quest-steps");for(const s of fallback)ul.append(el("li","",s));n.append(ul);}else n.append(el("p",fallback?"":"muted",fallback||"未记录"));return n;}
 export function questItem(p,c,m){const n=el("div","quest-list-item");n.append(questBadge(p,m),link([questNumber(m),m.title].filter(Boolean).join(" · "),questPath(p,c,m)));return n;}
-export function questTracker(p,c,m){const n=el("section","quest-tracker");n.append(el("h4","quest-section-title","任务追踪器"),el("small","muted",c?.title||"尚未定义章节"));if(!m){n.append(el("p","muted",p.actionStatus==="external"?"等待外部条件；当前任务尚未指定":"尚未指定当前任务"));return n;}n.append(questItem(p,c,m));if(m.objective)n.append(el("p","quest-objective-preview",m.objective));if(m.steps?.length){const ul=el("ul","quest-steps");for(const s of m.steps.slice(0,3))ul.append(el("li","",s));n.append(ul);if(m.steps.length>3)n.append(el("small","muted","另有 "+(m.steps.length-3)+" 项行动步骤"));}const r=questReward(p,c,m);if(r)n.append(el("p","gain","完成后 +"+r.gain+" pp · "+r.to+"%"));n.append(link("查看完整任务说明",questPath(p,c,m)));return n;}
+export function questTracker(p,c,m){
+ const n=el("section","quest-tracker");
+ if(m)n.append(questItem(p,c,m));else n.append(el("p","muted",p.actionStatus==="external"?"等待外部条件；当前任务尚未指定":"尚未指定当前任务"));
+ const action=String(p.nextAction||m?.next||"待确认").trim();n.append(el("small","muted","Next Action"),el("p","action",action));
+ const norm=s=>String(s||"").normalize("NFKC").replace(/\s+/g,"").replace(/[。；;，,！!]+$/,"");
+ const steps=[...new Set(m?.steps||[])].filter(s=>norm(s)!==norm(action)&&norm(s)!==norm(m?.title));
+ if(steps.length){n.append(el("small","muted","行动步骤 · Objectives"));const ul=el("ul","quest-steps");for(const s of steps.slice(0,3))ul.append(el("li","",s));n.append(ul);if(steps.length>3)n.append(el("small","muted","另有 "+(steps.length-3)+" 项行动步骤"));}
+ const useful=v=>v&&!/^(无|暂无|无等待|无卡点|未设定|不适用|暂无已确认的外部等待事项)[。.]?$/.test(String(v).trim());
+ for(const [label,value] of [["Waiting For",p.waitingFor],["卡点",p.blocker]])if(useful(value))n.append(el("small","muted",label),el("p","quest-objective-preview",value));
+ if(m){const r=questReward(p,c,m);if(r)n.append(el("p","gain","完成后 +"+r.gain+" pp · "+r.to+"%"));n.append(link("查看完整任务说明",questPath(p,c,m)));}
+ return n;
+}
 export function questDetail(p,c,m){
  const n=el("article","panel quest-detail");n.append(link("返回项目总览","#/"),link("返回项目详情","#/project/"+encodeURIComponent(p.id)));
  const header=el("header","quest-header");header.append(el("small","muted",p.name+" / "+c.title),el("h1","page-title",[questNumber(m),m.title].filter(Boolean).join(" · ")),questBadge(p,m));n.append(header);

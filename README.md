@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**Current status: V0.0.9 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
+**Current status: V0.1.0 local frontend with an optional read-only Notion adapter.** Demo mode remains the default. The adapter requires local credentials; an authenticated live end-to-end test is still pending.
 
 ## 1. Architecture
 
@@ -105,8 +105,10 @@ The pilot stores counts explicitly. Until automated relation-based aggregation e
 | 状态 | Status: 未开始 / 当前任务 / 已完成 |
 | 完成 | Checkbox |
 | 下一步 | Rich text |
+| Completed At | Date with time and timezone |
+| Completed By | Rich text (optional confirmation source) |
 
-Use 状态 as the authoritative milestone state and keep 完成 consistent (checked exactly when 已完成). Preserve completed chapters; select the current chapter before counting. Never assume every project has a milestone database. Task page body holds objective, checklist, dependencies, acceptance criteria, and evidence. The UI must discover or configure per-project milestone data sources rather than assume a single global ID.
+For existing milestone sources, add `Completed At` (Date with time) and optional `Completed By` (rich text) without backfilling unknown historical dates. The default field map reads both; missing fields remain compatible. Use 状态 as the authoritative milestone state and keep 完成 consistent (checked exactly when 已完成). Preserve completed chapters; select the current chapter before counting. Never assume every project has a milestone database. Task page body holds objective, checklist, dependencies, acceptance criteria, and evidence. The UI must discover or configure per-project milestone data sources rather than assume a single global ID.
 
 **Daily Plan** (one row per local calendar date)
 
@@ -129,7 +131,7 @@ Replace the placeholders privately. These instructions may be saved where suppor
 
 只记录已确认的成果与真实卡点，区分讨论、建议和已完成工作。维护状态、推进状态、Waiting For、Next Action、优先级、信息来源和最近同步；不因缺少信息覆盖可靠历史。等待别人且我无可执行任务=等待他人；有并行任务=双方并行；我可推进且无外部等待=等我行动；证据不足=待确认。Next Action 必须具体，等待他人时记录需要谁提供什么，未知就标明未知。
 
-若项目有章节和里程碑，先读取现有任务，只有满足验收条件才标记已完成；同步完成复选框，重新计算当前章节已完成/总数，更新当前关卡和下一步。保留已完成章节，未来方向未明确时留待解锁。不要凭空估算总进度或为了提高百分比拆分已完成任务。
+若项目有章节和里程碑，先读取现有任务，只有满足验收条件才标记已完成；同步完成复选框；首次确认完成时同时写入 Completed At（有可靠实际完成时间则使用它，否则用本次确认时间，含时区）及可选 Completed By。历史已完成但时间未知保持空白，不用页面编辑时间或当前时间冒充历史完成时间；保持已有时间戳，重新打开任务时先保留原完成证据于任务记录并清空当前 Completed At/Completed By。新建里程碑数据库按 schema 包含这两个属性，旧库缺少时仅增列、不覆盖历史数据。重新计算当前章节已完成/总数，更新当前关卡和下一步。保留已完成章节，未来方向未明确时留待解锁。不要凭空估算总进度或为了提高百分比拆分已完成任务。
 
 我要求安排今天时，结合可执行任务、截止时间、依赖和已有日历（如已授权），仅规划剩余时间，保留休息和缓冲。等待他人的项目只安排有依据的跟进。更新当天唯一的日程记录，不删除手工内容或已过时间块；不自动修改外部日历。
 
@@ -198,7 +200,7 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 
 ### Task tracker and detail (V0.0.6)
 
-The middle pane shows a compact current-task tracker with a link to a standalone task detail page. Chapters and milestone names remain normal work terminology; task details have Quest, Objectives, Requirements, Completion Criteria and Quest History sections. A gold exclamation mark indicates a current actionable milestone; an hourglass indicates a current task in an externally waiting project. Status is derived from the existing records, not changed by opening or viewing a task. Unspecified milestones remain unspecified. Task numbering uses recorded order or an existing M-number rather than a Notion UUID.
+The middle pane merges project Next Action with the current milestone, shows up to three non-identical action steps, relevant waiting/blockers, and a link to a standalone task detail page. The project Next Action and milestone objectives remain independent data; full objectives stay on the task detail page. Chapters and milestone names remain normal work terminology; task details have Quest, Objectives, Requirements, Completion Criteria and Quest History sections. A gold exclamation mark indicates a current actionable milestone; an hourglass indicates a current task in an externally waiting project. Status is derived from the existing records, not changed by opening or viewing a task. Unspecified milestones remain unspecified. Task numbering uses recorded order or an existing M-number rather than a Notion UUID.
 
 The Notion adapter preserves supported rich-text block types, headings, nested lists, checkboxes, text annotations and links. The reader builds DOM elements, never injects HTML, and permits only HTTP(S) links without credentials. Unsupported blocks are not reproduced; use the original Notion page for full fidelity. Section extraction understands existing Chinese headings and corresponding English labels; the expandable original text remains available. Step lists without recorded checkbox states are ordinary lists. No database migration or write access needed. The completion preview is hypothetical, only shown for a defined current milestone with known chapter weights/statuses; a next defined task is a preview, not automatic unlocking. No new points or XP system.
 
@@ -206,15 +208,22 @@ The Notion adapter preserves supported rich-text block types, headings, nested l
 
 When an already-known Notion milestone changes from current/todo to done, Nexus can show a non-blocking celebration with the completed task, animated chapter progress (only when the same milestone scope can be compared), and a varied message. Chapter completion and explicit external-wait-to-actionable transitions have their own message types. Multiple simultaneous changes are grouped without summing unrelated chapter progress.
 
-Use the **成就反馈** menu to preview a fictional achievement, disable notifications or animations, choose mixed/English/Chinese headline language, and explicitly enable optional synthesized chimes. Sound is off by default and browser autoplay rules require a user gesture in each page session. The OS reduced-motion preference is respected. Prompts do not change Notion records. The first load establishes an in-memory baseline; no celebration for imported history, new records already marked complete, or deleted tasks. Updates while the browser is closed are not replayed. Locally remembered milestone event identifiers prevent duplicate celebrations; no praise is stored in Notion. No external service or AI key is needed.
+Use the **成就反馈** menu to preview a fictional achievement, disable notifications or animations, choose mixed/English/Chinese headline language, and explicitly enable optional synthesized chimes. Sound is off by default and browser autoplay rules require a user gesture in each page session. The OS reduced-motion preference is respected. Prompts do not change Notion records. V0.1.0: the first successful live snapshot establishes a durable browser-local activation time; no mass celebration for prior history. Later dated completions after activation that have not been acknowledged can be recovered on startup or subsequent reads, including when a new task was completed during absence. Dated receipts use milestone ID plus normalized completion timestamp; old undated transitions still use existing snapshot comparison. Pending rewards are acknowledged when displayed (disabled rewards are acknowledged without showing); clearing site data resets baseline and receipts. Replay has no fabricated percentage gain, and existing grouping is unchanged. No cross-device receipt synchronization. Completion dates before activation cannot be replayed solely from timestamps; an online verified transition can still trigger feedback. Locally remembered milestone event identifiers prevent duplicate celebrations; no praise is stored in Notion. No external service or AI key is needed.
 
-The editable phrase bank is `public/rewards/phrases.js`: separate headline and supportive-note templates by milestone, multiple completions, chapter completion and unblocking. Recent selections are excluded when alternatives exist, and templates may use task/project/chapter/count. Headline language is selectable; supporting notes are currently Chinese. New generic phrases can be added in future source updates; no hidden instruction or automatic external fetching. Clear browser site storage to reset local preferences and remembered event IDs. `public/rewards/engine.js` detects progress changes; `public/rewards/ui.js` and CSS handle presentation and optional audio. The Today’s Journey page and completion drawer use a separate local observation ledger, independent of celebration preferences and grouping. See below.
+The editable phrase bank is `public/rewards/phrases.js`: separate headline and supportive-note templates by milestone, multiple completions, chapter completion and unblocking. Recent selections are excluded when alternatives exist, and templates may use task/project/chapter/count. Headline language is selectable; supporting notes are currently Chinese. New generic phrases can be added in future source updates; no hidden instruction or automatic external fetching. Clear browser site storage to reset local preferences and remembered event IDs. `public/rewards/engine.js` detects progress changes; `public/rewards/ui.js` and CSS handle presentation and optional audio. The Today’s Journey page and completion drawer prioritize Notion completion timestamps and retain the local observation ledger for legacy undated transitions, independent of celebration preferences and grouping. See below.
 
 ### Today’s Journey (V0.0.9)
 
-The third navigation page, 今日回顾, counts distinct projects with observed milestone completions or explicit unblocking, completed milestones, completed chapters with stable task scope, and unblocked projects. It lists concrete task titles by project rather than summing unrelated percentages. Counters start at zero, project cards appear sequentially, and a supportive closing message fades in. Double-click the page or use the skip button to reveal the results immediately. Reduced-motion users see the final result directly; background redraws do not replay the sequence. The bottom-right drawer lists today's observed completions and links to task details.
+The third navigation page, 今日回顾, counts distinct projects with dated or observed milestone completions or explicit locally observed unblocking, completed milestones, completed chapters with stable task scope, and unblocked projects. It lists concrete task titles by project rather than summing unrelated percentages. Counters start at zero, project cards appear sequentially, and a supportive closing message fades in. Double-click the page or use the skip button to reveal the results immediately. Reduced-motion users see the final result directly; background redraws do not replay the sequence. The bottom-right drawer lists today's observed completions and links to task details.
 
-The browser stores a day-scoped ledger of observed transitions (localStorage, no Notion writes). The live adapter supplies the configured time zone. The first snapshot is a baseline; only subsequent transitions of existing known tasks count. New records already done, repeated refresh, deleted tasks, scope changes alone, preview rewards and incomplete project reads do not create completion events. Stable task IDs deduplicate within the day. This version cannot reconstruct changes that happened before installation or while the browser was closed: the timestamp represents when the change was observed, not its original completion time. Older days are not retained after the next day is observed. Demo mode displays clearly labelled fictional examples only and never writes them to the live ledger. Clearing site storage removes the ledger. No cross-device history or offline replay yet.
+Completed tasks with valid Notion timestamps (including timezone) are selected by the configured calendar day, even after restart. Current done status is required, future dates are excluded, and actual timestamps take precedence over locally observed timestamps. Untimestamped legacy tasks, chapter completion with unchanged scope, and external dependency removal still use local observations; offline chapter/unblocking history cannot be inferred reliably without an event log. No invented history or offline percentage gains. Demo remains fictional; the browser ledger retains only the current day. A reopened task clears its active completion timestamp after preserving history in Notion. The client cannot write Notion.
+
+### V0.1.0 migration checklist
+
+1. Add the two milestone fields above to existing accessible milestone sources; never create duplicates or stamp historical completed rows without evidence. Update custom maps only if names differ.
+2. Give ChatGPT/Dot the revised reusable assistant instructions. The actual timestamp must represent a reliably known completion time or the confirmation time, not an arbitrary page edit.
+3. Pull and restart Nexus; first successful live read establishes the local replay baseline. For a test, confirm a real new milestone after that baseline while Nexus is closed, then reopen. Verify the completion drawer, daily review and one welcome-back reward; repeat refresh to verify deduplication. No fake project completions required.
+4. Open questions remain: simultaneous celebration grouping versus sequential animation, and evolving chapter scope/denominator versus adding subsequent chapters. No progress formula change in this release.
 
 ## 5. Security and documentation contract
 
@@ -223,6 +232,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.1.0: optional Notion completion timestamps, timestamp-based daily review, persistent offline completion replay and integrated task tracker. Backward compatible with untimestamped tasks; existing reward grouping and progress formula unchanged. Live browser acceptance pending.
 
 - V0.0.9: responsive daily-plan side drawer, bottom-right completed-task drawer, locally observed daily journey ledger and animated review page with skip/reduced-motion support. Existing celebration grouping unchanged. Browser and live-data acceptance pending.
 

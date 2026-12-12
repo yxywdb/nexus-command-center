@@ -26,7 +26,9 @@
     "chapter": "章节",
     "order": "顺序",
     "status": "状态",
-    "next": "下一步"
+    "next": "下一步",
+    "completedAt": "Completed At",
+    "completedBy": "Completed By"
   },
   "daily": {
     "title": "计划名称",
