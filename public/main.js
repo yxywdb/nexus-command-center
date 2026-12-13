@@ -2,7 +2,7 @@ import {recordJourney,todayJourney} from "./journey.js";
 import {completedDrawer} from "./ui/drawers.js";
 import {mountRewards,observeRewards} from "./rewards/ui.js";
 import {orderedProjects,moveVisible,readOrder,writeOrder} from "./order.js";
-import {createRefreshFeedback} from "./ui/refresh.js";
+import {createRefreshFeedback,bindRefresh} from "./ui/refresh.js";
 import {HttpProvider} from "./data/provider.js";
 import {visibleProjects} from "./domain.js";
 import {render} from "./ui/dashboard.js";
@@ -23,10 +23,10 @@ function draw({preserve=true}={}){
  for(const x of document.querySelectorAll("[data-summary-id]"))if(openSummaries.has(x.dataset.summaryId))x.open=true;
  for(const [k,v] of Object.entries(scroll)){const n=document.querySelector("."+k);if(n)n.scrollTop=v;}
 }
-async function load(manual=false){
- if(loading)return;loading=true;feedback.start();const started=performance.now();let result="error";
+async function load(manual=false,full=false){
+ if(loading||(!manual&&document.getElementById("refresh").matches(":active")))return;loading=true;feedback.start(full);const started=performance.now();let result="error";
  try{
- const next=await provider.getSnapshot({force:manual});const comparable=x=>x&&JSON.stringify([x.source,x.projects,x.dailyPlan,x.warnings]);const changed=comparable(next)!==comparable(snapshot);const previous=snapshot;
+ const next=await provider.getSnapshot({force:manual,full});const comparable=x=>x&&JSON.stringify([x.source,x.projects,x.dailyPlan,x.warnings]);const changed=comparable(next)!==comparable(snapshot);const previous=snapshot;
  if(orderSource!==next.source){orderSource=next.source;preferenceOrder=readOrder(next.source);}
  snapshot=next;
  recordJourney(previous,next);
@@ -40,7 +40,8 @@ async function load(manual=false){
  loading=false;feedback.finish({manual,result});
  }
 }
-window.addEventListener("hashchange",()=>{draw({preserve:false});window.scrollTo(0,0);});document.getElementById("refresh").addEventListener("click",()=>load(true));
+window.addEventListener("hashchange",()=>{draw({preserve:false});window.scrollTo(0,0);});
+bindRefresh(document.getElementById("refresh"),full=>load(true,full));
 setInterval(()=>{if(snapshot?.source!=="demo"&&document.visibilityState==="visible")load();},60000);
 document.addEventListener("visibilitychange",()=>{if(snapshot?.source!=="demo"&&document.visibilityState==="visible")load();});
 load();

@@ -26,17 +26,46 @@ export function parseSchedule(blocks,projects){const rows=[];const normalize=x=>
 return rows;}
 function localDate(zone){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=k=>parts.find(p=>p.type===k)?.value;return v("year")+"-"+v("month")+"-"+v("day");}
 export function createNotionProvider(config,{fetchImpl=fetch,delay=350}={}){
- let last=0,pending=null,cache=null,cacheTime=0;
+ let last=0,pending=null,fullPending=null,cache=null,cacheTime=0;
+ const metadata=new Map();
+ async function describe(path){
+  const hit=metadata.get(path);
+  if(hit&&Date.now()-hit.at<600000)return hit.data;
+  const data=await request(path);
+  metadata.set(path,{data,at:Date.now()});
+  return data;
+ }
  async function request(path,body){for(let i=0;i<4;i++){const wait=Math.max(0,last+delay-Date.now());if(wait)await sleep(wait);last=Date.now();let r;try{r=await fetchImpl("https://api.notion.com/v1/"+path,{method:body===undefined?"GET":"POST",headers:{Authorization:"Bearer "+config.token,"Notion-Version":apiVersion,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000),redirect:"error"});}catch{throw Error("Notion 网络请求失败或超时");}if(r.status===429&&i<3){await sleep(Math.min(30000,Math.max(1000,Number(r.headers.get("retry-after")||1)*1000)));continue;}if(!r.ok)throw Error("Notion API "+r.status+"：请检查密钥、数据源 ID、字段映射及连接权限");return r.json();}throw Error("Notion 请求次数受限");}
  async function pages(path,body){const rows=[];let cursor=null;do{const param=cursor?{start_cursor:cursor}:{};const r=body===undefined?await request(path+"?"+new URLSearchParams({page_size:"100",...param})):await request(path,{...body,page_size:100,...param});rows.push(...(r.results||[]));cursor=r.has_more?r.next_cursor:null;}while(cursor);return rows;}
  const query=(id,body={})=>pages("data_sources/"+uuid(id)+"/query",body);
  const blockCache=new Map();
  async function blocks(id,depth=0){const result=await pages("blocks/"+uuid(id)+"/children");if(depth<5)for(const b of result)if(b.has_children&&!["child_database","child_page","link_to_page"].includes(b.type))b.children=await blocks(b.id,depth+1);return result;}
- async function pageBlocks(page){const old=blockCache.get(page.id);if(old&&old.edited===page.last_edited_time&&Date.now()-old.at<60000)return old.blocks;const b=await blocks(page.id);blockCache.set(page.id,{edited:page.last_edited_time,at:Date.now(),blocks:b});return b;}
+ async function pageBlocks(page){const old=blockCache.get(page.id);if(old&&page.last_edited_time&&old.edited===page.last_edited_time&&Date.now()-old.at<1800000)return old.blocks;const b=await blocks(page.id);blockCache.set(page.id,{edited:page.last_edited_time,at:Date.now(),blocks:b});return b;}
  const map=config.map;
- async function sourceIds(page,body){const explicit=Object.entries(map.milestoneSources).find(([id])=>uuid(id)===uuid(page.id))?.[1];if(explicit)return Array.isArray(explicit)?explicit:[explicit];const ids=[];for(const b of flatten(body).filter(b=>b.type==="child_database")){const db=await request("databases/"+uuid(b.id));for(const ds of db.data_sources||[]){const schema=await request("data_sources/"+uuid(ds.id));if(schema.properties?.[map.milestones.title]?.type==="title"&&schema.properties?.[map.milestones.chapter]&&schema.properties?.[map.milestones.status])ids.push(ds.id);}}return ids;}
+ async function sourceIds(page,body){const explicit=Object.entries(map.milestoneSources).find(([id])=>uuid(id)===uuid(page.id))?.[1];if(explicit)return Array.isArray(explicit)?explicit:[explicit];const ids=[];for(const b of flatten(body).filter(b=>b.type==="child_database")){const db=await describe("databases/"+uuid(b.id));for(const ds of db.data_sources||[]){const schema=await describe("data_sources/"+uuid(ds.id));if(schema.properties?.[map.milestones.title]?.type==="title"&&schema.properties?.[map.milestones.chapter]&&schema.properties?.[map.milestones.status])ids.push(ds.id);}}return ids;}
  async function project(page){const p=normalizeProject(page,map.projects);const milestones=[];try{const body=await pageBlocks(page);p.body=textBody(body);for(const id of await sourceIds(page,body)){for(const m of await query(id)){if(m.object!=="page")continue;const get=k=>property(m,map.milestones[k]);const relation=get("project");if(Array.isArray(relation)&&relation.length&&!relation.some(x=>uuid(x)===uuid(page.id)))continue;const detail={};try{Object.assign(detail,milestoneDetail(await pageBlocks(m)));}catch{p.warnings.push("部分任务正文读取失败，请查看 Notion 原页");}milestones.push({id:m.id,url:m.url??null,title:get("title")||"未命名任务",chapter:get("chapter"),order:get("order"),status:milestoneMap[get("status")]||"unknown",weight:1,next:get("next"),completedAt:get("completedAt"),completedBy:get("completedBy"),...detail});}}}catch(e){p.warnings.push("项目任务读取不完整："+e.message);return attachChapters(p,[]);}return attachChapters(p,milestones);}
  async function daily(projects){const date=localDate(config.zone);const empty={title:"今日计划",date,focus:"",basis:"",updatedAt:null,url:null,entries:[]};if(!config.dailyId)return {...empty,warning:"尚未配置每日计划数据源"};try{const rows=(await query(config.dailyId,{filter:{property:map.daily.date,date:{equals:date}}})).filter(x=>x.object==="page");if(!rows.length)return {...empty,warning:"Notion 中没有今日计划记录"};rows.sort((a,b)=>String(b.last_edited_time).localeCompare(String(a.last_edited_time)));const page=rows[0],get=k=>property(page,map.daily[k]);const body=await pageBlocks(page),entries=parseSchedule(body,projects);return {...empty,title:get("title")||empty.title,focus:get("focus"),basis:get("basis"),updatedAt:get("updatedAt"),url:page.url,entries,body:textBody(body),warning:rows.length>1?"存在多个今日计划，展示最近编辑的一条":!entries.length?"未找到符合 README 列名的日程表；查看 Notion 原页":null};}catch(e){return {...empty,warning:"每日计划读取失败："+e.message};}}
- async function load(){const schema=await request("data_sources/"+uuid(config.projectsId));if(schema.properties?.[map.projects.name]?.type!=="title")throw Error("项目标题字段映射不正确");const rows=(await query(config.projectsId)).filter(x=>x.object==="page");const projects=[];for(const p of rows)projects.push(await project(p));return {source:"notion",timeZone:config.zone,updatedAt:new Date().toISOString(),projects,dailyPlan:await daily(projects),warnings:projects.some(p=>p.warnings.length)?["部分项目详情有读取或匹配提示"]:[]};}
- return {async getSnapshot({force=false}={}){if(pending)return pending;if(!force&&cache&&Date.now()-cacheTime<15000)return cache;if(force)blockCache.clear();pending=load().then(s=>{cache=s;cacheTime=Date.now();return s;}).finally(()=>{pending=null;});return pending;}};
+ async function load(){const schema=await describe("data_sources/"+uuid(config.projectsId));if(schema.properties?.[map.projects.name]?.type!=="title")throw Error("项目标题字段映射不正确");const rows=(await query(config.projectsId)).filter(x=>x.object==="page");const projects=[];for(const p of rows)projects.push(await project(p));return {source:"notion",timeZone:config.zone,updatedAt:new Date().toISOString(),projects,dailyPlan:await daily(projects),warnings:projects.some(p=>p.warnings.length)?["部分项目详情有读取或匹配提示"]:[]};}
+ function start(full){
+  cache=null;
+  if(full){blockCache.clear();metadata.clear();}
+  const now=Date.now();
+  for(const [id,entry] of blockCache)if(now-entry.at>=1800000)blockCache.delete(id);
+  for(const [id,entry] of metadata)if(now-entry.at>=600000)metadata.delete(id);
+  pending=load().then(s=>{cache=s;cacheTime=Date.now();return s;})
+   .finally(()=>{pending=null;});
+  return pending;
+ }
+ return {async getSnapshot({force=false,full=false}={}){
+  if(fullPending)return fullPending;
+  if(full){
+   // A full refresh arriving during a normal read must still bypass both caches.
+   const run=()=>start(true);
+   fullPending=(pending?pending.then(run,run):run()).finally(()=>{fullPending=null;});
+   return fullPending;
+  }
+  if(pending)return pending;
+  if(!force&&cache&&Date.now()-cacheTime<15000)return cache;
+  return start(false);
+ }};
 }

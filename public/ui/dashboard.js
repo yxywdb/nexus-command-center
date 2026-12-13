@@ -41,7 +41,19 @@ function projectCard(p,selected,onSelect,filters,onFilter){
  const title=el("button","project-title",p.name);title.type="button";title.onclick=select;title.title=p.name;
  const c=activeChapter(p),pr=chapterProgress(c),prog=el("div","compact-progress");
  const r=el("div","progress-head");r.append(el("strong","percent",pr?pr.current+"%":"未定义"),milestoneHistory(p));prog.append(r);if(pr)prog.append(bar(pr));
- const next=el("p","action",p.nextAction||"待确认");next.title=p.nextAction||"待确认";
+ if(c?.title)title.append(el("span","project-chapter"," · "+c.title));
+ const current=c?.milestones.find(m=>m.status==="current");
+ const task=current?.title||p.currentMilestone||"未指定当前任务";
+ const action=p.nextAction||current?.next||"待确认";
+ const next=el("button","action card-task");
+ next.type="button";
+ function showAction(show){
+  next.replaceChildren(el("span","card-task-label",show?"Next Action":"当前任务"),document.createTextNode(show?action:task));
+  next.title=show?"点击查看当前任务":"点击查看 Next Action";
+  next.setAttribute("aria-pressed",String(show));
+ }
+ showAction(false);
+ next.onclick=()=>showAction(next.getAttribute("aria-pressed")!=="true");
  const heading=el("div","project-heading");const grip=el("button","drag-handle","⠿");grip.type="button";grip.title="拖动调整顺序；也可使用方向键";grip.setAttribute("aria-label","调整 "+p.name+" 的顺序（拖动或方向键）");heading.append(grip,title);const top=el("div","project-card-top");top.append(heading,h);a.append(top,prog,next);
  const links=el("div","card-links");if(pr&&c.milestones.some(m=>m.status==="current"))links.append(el("small","gain","+"+pr.gain+" pp → "+pr.after+"%"));links.append(link("详情",path(p.id)),colorControl(a,p));if(p.url)links.append(external(p.url,"Notion"));
  const disclosure=more("更多",fields([["当前章节",c?.title],["Waiting For",p.waitingFor],["当前卡点",p.blocker],["已完成事项",p.completed],["最近同步",p.syncedAt]]));disclosure.dataset.summaryId=p.id;a.append(links,disclosure);return a;

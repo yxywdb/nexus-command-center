@@ -2,7 +2,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**V0.1.4 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
+**V0.1.5 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
 
 ## 第一次使用｜New to Nexus
 
@@ -11,7 +11,7 @@ Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT 
 ```text
 我想开始使用 Nexus：https://github.com/yxywdb/nexus-command-center
 请先读取同一版本的 README.md、onboarding/GUIDE.md 和 onboarding/new-to-nexus.json，带我开始或继续 New to Nexus，每次只给一个可执行步骤。
-先说明需要哪些连接，等我指定私人工作区并确认范围后再写入。已有教程就接着做；读不到文件、没有权限或无法验证时请直说。不要索取密钥。
+首次或未连接时请主动分步说明在哪里安装和连接 Notion、如何授权并验证读取。每次告诉我操作位置、完成标志、做完回复什么、遇阻怎么办。等我指定私人工作区并确认范围后再写入。已有教程就接着做；读不到文件、没有权限或无法验证时请直说。不要索取密钥。
 ```
 
 | 章节 | 你将亲手做的事 |
@@ -20,6 +20,8 @@ Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT 
 | 02 认识看板 | 整理卡片、展开步骤、用一句话切换任务、安排今天的时间 |
 | 03 实际推进与反馈 | 积累两项成果，点击统一结算，关页后回来查看今日回顾 |
 | 04 独立使用 | 配置私人指令，把一个真实项目带到另一段对话里继续做 |
+
+新用户只需在 Notion 私人区域准备一个 Nexus 父页。授权后助手建立或复用 Projects 和 Daily Plan 两个独立数据源，在 Projects → New to Nexus 下建立 Milestones。已有兼容库无需迁移。仅建空白页无法显示日程。配置自定义指令前，先让助手提供可直接复制的私人指令。
 
 **先看看效果：** 安装 Git 和 Node.js 22+ 后，在新目录的上一级运行：
 
@@ -214,9 +216,9 @@ Open http://127.0.0.1:4173. To update an existing clone, run `git pull`. Run `np
 - Switch Cyber (dark) / Woodland (warm cream) themes and Grid / List layouts independently; preferences are saved in the browser.
 - Desktop dashboard uses three independent panes: compact project cards/list on the left, selected project tracker in the middle, daily plan on the right. Below 1100px the daily plan becomes a right-edge tab; click to open a leftward overlay over the tracker, click again or Escape to close. The project/mission panes stack on phones. A bottom-right Today Completed tab opens upward on all pages. Twelve fictional projects test density; the number visible at once depends on viewport size and expanded details.
 - Click any non-interactive area of a project card (or focus it and press Enter/Space) to select it. Buttons and links keep their own behavior. Click lifecycle, priority or responsibility tags to filter; filters intersect, click again to clear a category or use the clear button. Click the milestone count to open a small floating history panel above the count when space permits, otherwise below; it never changes card height. Click a node for evidence or next action. Full project and daily plan pages remain available.
-- Priority-tinted cards use 16 fixed low-saturation color presets in a 4×4 palette, with per-project overrides and a reset to priority defaults stored only in browser localStorage. Existing free-form overrides are mapped to the nearest preset in RGB space. Status tags align on the right; project names and next actions can wrap without ellipsis. Card next actions use normal font weight. The same 16 color values are retained; card tint strength is 32% in Cyber and 40% in Woodland (previously 16%), with 60% tint in the border and a 4px solid tint stripe. Card-local text colors maintain legibility. Fonts in the left pane are larger.
+- Priority-tinted cards use 16 fixed low-saturation color presets in a 4×4 palette, with per-project overrides and a reset to priority defaults stored only in browser localStorage. Existing free-form overrides are mapped to the nearest preset in RGB space. Status tags align on the right; project names and next actions can wrap without ellipsis. Cards show the unbolded chapter after the name. Click the current task line to see Next Action and click again to return; this changes only the display. Theme labels are 暗色 and 暖白. The same 16 color values are retained; card tint strength is 32% in Cyber and 40% in Woodland (previously 16%), with 60% tint in the border and a 4px solid tint stripe. Card-local text colors maintain legibility. Fonts in the left pane are larger.
 - Drag the grip at the left of a project title onto another visible card to move it to that card's position (intervening visible cards shift). The grip also supports arrow keys and pointer input including touch. The local order is stored by stable project ID, independently for Demo and Notion, and persists through refresh, theme/layout changes and reloads. With filters active, only visible positions are reordered; hidden positions stay fixed. New projects append after remembered IDs. No changes to Notion. Clearing site storage resets these preferences.
-- Live mode automatically reads Notion every 60 seconds while visible and on return to the tab; manual refresh is also available. The refresh button widens, shows a spinner and disables duplicate clicks while a request is active; manual refresh displays a brief floating result under the button (success, partial/attention, or error). Automatic requests display loading but no result toast. OS reduced-motion preferences are respected. Manual refresh bypasses the local 15-second snapshot and block caches when starting a new request; an in-flight request is shared. The server otherwise caches successful snapshots for 15 seconds, paginates and throttles API requests, and retries rate limits. Read failures retain previous display with an error; no fake data fallback. Polling does not perform AI synchronization.
+- Live mode automatically reads Notion every 60 seconds while visible and on return to the tab; manual refresh is also available. The refresh button widens, shows a spinner and disables duplicate clicks while a request is active; manual refresh displays a brief floating result under the button (success, partial/attention, or error). Automatic requests display loading but no result toast. OS reduced-motion preferences are respected. Click 刷新数据 to bypass the snapshot and query project, task and daily rows. Unchanged page bodies (matching last_edited_time) are reused for up to 30 minutes, schema/discovery metadata for 10 minutes. First reads still fetch all bodies. Hold 1.5 s until the ring fills (keyboard: Shift+Enter) for a full refresh after structural changes or stale results. Release during the ring to cancel. Concurrent full reads share one request; a full read queues behind an ordinary one. The server otherwise caches successful snapshots for 15 seconds, paginates and throttles API requests, and retries rate limits. Read failures retain previous display with an error; no fake data fallback. Polling does not perform AI synchronization.
 - Notion source links appear in live mode. The read-only adapter reads project fields, accessible child milestone databases and task text, and today's plan table using the configured timezone. If a chapter lacks tasks, explicit Notion counts may be displayed without inventing history or next-task gain. Inconsistent counts are flagged; unknown values are not fabricated. Daily plan requires the README table headings. No Notion writes.
 - Code: `public/domain.js` (rules), `public/data/` (providers), `public/ui/` (renderer), `public/themes/` (styles), `public/layouts.css` (layout), `server.mjs` (local server). Snapshot contract: `projects[]` with canonical fields and `chapters[]` / `milestones[]`, and `dailyPlan` with metadata and `entries[]`. The HTTP provider reads the local /api/dashboard endpoint; server/notion.mjs handles Notion access and normalization.
 
@@ -266,6 +268,8 @@ Public repository: generic source code, schema, templates, documentation and fic
 **Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
 
 ### Changelog
+
+- V0.1.5: guided connection and response prompts, dual-source setup, copy-first instructions, task/Next Action toggle, chapter labels, shorter theme names, responsive plan drawer and incremental/hold-to-refresh. No credential or schema changes. Existing Notion tutorial pages are not rewritten automatically; use the current guide and reconcile exercise text only with authorization, preserving history and task IDs.
 
 - V0.1.4: New to Nexus guided setup, four chapters of exercises, reusable private instructions and a local read-only preview (`npm run tutorial`, port 4185). No new dependencies, write API or schema migration. See the [acceptance checklist](onboarding/ACCEPTANCE.md) for the boundary between local tests and live onboarding.
 

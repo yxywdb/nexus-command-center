@@ -17,5 +17,5 @@ export function chapterProgress(chapter){
 export function activeChapter(project){return project.chapters?.find(c=>c.id===project.currentChapterId)??null;}
 export function visibleProjects(projects,{query="",status="all",lifecycle="all",priority="all"}={}){
  const q=query.trim().toLocaleLowerCase();
- return projects.filter(p=>(status==="all"||p.actionStatus===status)&&(lifecycle==="all"||(p.status||"待确认")===lifecycle)&&(priority==="all"||(p.priority||"未设定")===priority)&&(!q||[p.name,p.nextAction,p.waitingFor,activeChapter(p)?.title].some(s=>String(s??"").toLocaleLowerCase().includes(q))));
+ return projects.filter(p=>(status==="all"||p.actionStatus===status)&&(lifecycle==="all"||(p.status||"待确认")===lifecycle)&&(priority==="all"||(p.priority||"未设定")===priority)&&(!q||[p.name,p.nextAction,p.waitingFor,p.currentMilestone,activeChapter(p)?.title,activeChapter(p)?.milestones?.find(m=>m.status==="current")?.title].some(s=>String(s??"").toLocaleLowerCase().includes(q))));
 }

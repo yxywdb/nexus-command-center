@@ -29,7 +29,7 @@ createServer(async(req,res)=>{
  if(!["127.0.0.1:"+port,"localhost:"+port,"127.0.0.1","localhost"].includes(req.headers.host)){res.writeHead(403).end();return;}
  if(url.pathname==="/api/dashboard"){
   res.setHeader("Content-Type","application/json; charset=utf-8");
-  try{if(configError)throw Error(configError);const data=await provider.getSnapshot({force:url.searchParams.get("refresh")==="1"});res.writeHead(200).end(req.method==="HEAD"?undefined:JSON.stringify(data));}catch(e){res.writeHead(502).end(JSON.stringify({error:e.message}));}return;
+  try{if(configError)throw Error(configError);const data=await provider.getSnapshot({force:url.searchParams.get("refresh")==="1",full:url.searchParams.get("refresh")==="full"});res.writeHead(200).end(req.method==="HEAD"?undefined:JSON.stringify(data));}catch(e){res.writeHead(502).end(JSON.stringify({error:e.message}));}return;
  }
  const candidate=resolve(root,"."+decodeURIComponent(url.pathname==="/"?"/index.html":url.pathname));
  if(!candidate.startsWith(root+sep)||!types[extname(candidate)]){res.writeHead(404).end();return;}
