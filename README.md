@@ -1,5 +1,7 @@
 # Nexus Command Center
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
 **V0.1.5 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
@@ -265,9 +267,17 @@ Completed tasks with valid Notion timestamps (including timezone) are selected b
 
 Public repository: generic source code, schema, templates, documentation and fictional test data only. Never commit API secrets, private Notion IDs/links, real snapshots, private conversations or unpublished project details. Ignore local config, logs and caches; keep credentials server-side. Default bind address is loopback. Remote access needs authenticated HTTPS and a deliberate security review. A public repository does not make your Notion workspace public.
 
-**Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. No license has been selected yet; public visibility alone does not grant permission to reuse third-party code.
+**Every change to setup, schema, property names/types, formulas, mappings, provider configuration, API version, assistant prompts, sync behavior, startup/deployment commands, UI options, or security assumptions must update README.md in the same change.** Keep examples and instructions aligned with the actual implementation; label planned capabilities and untested integrations. Update the changelog and tests as appropriate. Do not silently break existing Notion workspaces; document migrations. Third-party materials remain subject to their respective terms.
+
+## 6. License
+
+Nexus Command Center is released under the [MIT License](LICENSE). You may use, modify, redistribute, and commercially use the software subject to the license's copyright and permission-notice requirements. The software is provided as-is, without warranty, as described in the license. This license does not grant access to private Notion workspaces, user data, credentials, or rights to third-party services and materials.
+
+Nexus prioritizes free, local-first personal use. This is a project goal, not an additional restriction on the MIT License.
 
 ### Changelog
+
+- Licensing: added the MIT License and package metadata. No runtime, schema, or dependency changes.
 
 - V0.1.5: guided connection and response prompts, dual-source setup, copy-first instructions, task/Next Action toggle, chapter labels, shorter theme names, responsive plan drawer and incremental/hold-to-refresh. No credential or schema changes. Existing Notion tutorial pages are not rewritten automatically; use the current guide and reconcile exercise text only with authorization, preserving history and task IDs.
 
