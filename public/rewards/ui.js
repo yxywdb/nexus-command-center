@@ -65,6 +65,6 @@ export function mountRewards(){
  const lang=el("select");lang.setAttribute("aria-label","鼓励语标题语言");for(const [v,t] of [["mixed","中英混合"],["en","英文标题"],["zh","中文标题"]]){const o=el("option","",t);o.value=v;lang.append(o);}lang.value=settings.language;lang.onchange=()=>{settings.language=lang.value;save();};menu.append(lang);
  const preview=el("button","","预览奖励");preview.type="button";preview.onclick=async()=>{if(settings.sound)await enableAudio();if(active)close();play(previewEvent);};const hint=el("small","muted");hint.id="reward-storage-hint";menu.append(preview,hint);showPending();
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&active)close();});
- document.addEventListener("click",e=>{if(!e.isTrusted)return;if(settings.enabled&&settings.sound)void enableAudio();if(e.target instanceof Element&&e.target.closest(".feedback-panel,.feedback-trigger,.reward-menu,.reward-toast,a[target=\"_blank\"],input,textarea,select,label"))return;settle();},true);
+ document.addEventListener("click",e=>{if(!e.isTrusted)return;if(settings.enabled&&settings.sound)void enableAudio();if(e.target instanceof Element&&e.target.closest(".reward-menu,.reward-toast,a[target=\"_blank\"],input,textarea,select,label"))return;settle();},true);
  window.addEventListener("storage",e=>{if(e.key==="nexus-reward-"+ledgerKey){reloadLedger();showPending();}});
 }

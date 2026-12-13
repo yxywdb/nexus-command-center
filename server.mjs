@@ -22,7 +22,7 @@ if(!Number.isInteger(port)||port<1||port>65535)throw Error("Invalid NEXUS_PORT")
 createServer(async(req,res)=>{
  res.setHeader("X-Content-Type-Options","nosniff");
  res.setHeader("Cache-Control","no-store");
- res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://formspree.io; form-action 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+ res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
  try{
  if(!["GET","HEAD"].includes(req.method)){res.writeHead(405).end();return;}
  const url=new URL(req.url,"http://127.0.0.1");

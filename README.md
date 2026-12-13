@@ -4,7 +4,7 @@
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
-**V0.1.6 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
+**V0.1.5 · New to Nexus** — local dashboard with an optional read-only Notion adapter. Demo mode remains the default.
 
 ## 第一次使用｜New to Nexus
 
@@ -263,14 +263,6 @@ Completed tasks with valid Notion timestamps (including timezone) are selected b
 3. Pull and restart Nexus; first successful live read establishes the local replay baseline. For a test, confirm a real new milestone after that baseline while Nexus is closed, then reopen. Verify the completion drawer, daily review and pending reward count. Click the page to settle once; repeat refresh/reopen to verify deduplication. No fake project completions required.
 4. V0.1.2 adopts deferred, combined settlement instead of unsolicited visual celebrations. Evolving chapter scope/denominator versus adding subsequent chapters remains open. No progress formula change.
 
-### User feedback (V0.1.6)
-
-The small **REQUEST | 建议** entry sits beside the footer version. It opens a themed panel upward, with three categories (feature request, suggestion, bug), required message (up to 2000 characters) and optional contact (up to 200 characters). Escape, close button or clicking outside dismisses it without losing text. Feedback interactions do not settle pending achievement rewards. The form works in demo and live dashboards; no additional packages or Notion write access.
-
-Email delivery uses [Formspree](https://formspree.io/) over HTTPS, only when a user explicitly submits. To activate delivery, the maintainer creates a form in their own Formspree account, selects and verifies the intended notification mailbox, then sets `feedbackFormId` in [public/feedback-config.js](public/feedback-config.js) to the public form ID from `https://formspree.io/f/<FORM_ID>`. This identifier is intended to be public, not an SMTP password or secret; once the configured file is distributed, ordinary users need not configure email. The distributed configuration now contains the maintainer's public form ID; users do not need to enter an ID. With an empty or invalid ID the form is preview-only and sending is disabled. Never put an email password or private API key in the repository. Enable notification emails, test a real submission from the localhost dashboard and confirm delivery in the mailbox before claiming the service is operational. No Discord/Telegram bot is necessary. Check the service's plan limits and anti-spam settings; public form IDs can be abused, local cooldown and honeypot are not complete protection. Domain restrictions or CAPTCHA requirements may affect localhost submissions; if needed, choose a supported anti-spam configuration and test it before distributing. See [Formspree form setup](https://help.formspree.io/articles/building-your-form/building-an-html-form/).
-
-The form sends only the selected category, entered message, optional contact, fixed subject and version (plus an empty spam-trap field). No project contents, Notion identifiers, account data, telemetry or credentials are attached. Formspree may retain submissions and process network metadata; its [privacy policy](https://formspree.io/legal/privacy-policy/) applies. Nexus does not persist feedback drafts or submission history; the current draft is kept in memory while the page is open, including on failure. Acknowledgement is shown only after a positive service response; acceptance by the service does not guarantee final inbox delivery. Network errors, timeouts, provider rejection and rate limits preserve input. No automatic retries. The only new network destination permitted by CSP is https://formspree.io; the local server remains GET/HEAD-only and project data remains read-only. To disable delivery remove the public form ID. No actual email delivery has been verified until a maintainer activates a form and tests it.
-
 ## 5. Security and documentation contract
 
 Public repository: generic source code, schema, templates, documentation and fictional test data only. Never commit API secrets, private Notion IDs/links, real snapshots, private conversations or unpublished project details. Ignore local config, logs and caches; keep credentials server-side. Default bind address is loopback. Remote access needs authenticated HTTPS and a deliberate security review. A public repository does not make your Notion workspace public.
@@ -288,8 +280,6 @@ Earlier copies already released under the [MIT License at commit 611e9bb](https:
 Nexus prioritizes free, local-first personal use. This project goal is not an additional restriction on GPLv3.
 
 ### Changelog
-
-- V0.1.6: compact themed footer feedback panel, categories, optional contact and opt-in HTTPS Formspree submission. Maintainer's public form ID is configured; actual inbox delivery remains to be verified. No dependencies or Notion schema changes.
 
 - Licensing: changed the current distribution to GPL-3.0-only. Previously granted MIT permissions remain intact. No runtime, schema, or dependency changes.
 

@@ -6,9 +6,7 @@ import {createRefreshFeedback,bindRefresh} from "./ui/refresh.js";
 import {HttpProvider} from "./data/provider.js";
 import {visibleProjects} from "./domain.js";
 import {render} from "./ui/dashboard.js";
-import {mountFeedback} from "./ui/feedback.js";
 mountRewards();
-mountFeedback();
 const feedback=createRefreshFeedback(document.getElementById("refresh"),document.getElementById("refresh-notice"));let preferenceOrder=[],orderSource=null;
 const provider=new HttpProvider();let snapshot,selected=null,filters={query:"",status:"all",lifecycle:"all",priority:"all"},loading=false;
 function preference(id,allowed){const e=document.getElementById(id);let v;try{v=localStorage.getItem("nexus-"+id);}catch{}if(allowed.includes(v)){e.value=v;document.documentElement.dataset[id]=v;}e.addEventListener("change",()=>{document.documentElement.dataset[id]=e.value;try{localStorage.setItem("nexus-"+id,e.value);}catch{}});}
