@@ -2,4 +2,4 @@
 // Maintainers: create a Formspree form linked to the feedback mailbox, then
 // set the ID from https://formspree.io/f/<FORM_ID>. Empty disables delivery.
 // Never commit mailbox credentials, personal recipient addresses or API secrets.
-export const feedbackFormId="";
+export const feedbackFormId="xgaykyql";
