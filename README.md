@@ -1,6 +1,6 @@
 # Nexus Command Center
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL-3.0-only](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Nexus is a local-first, conversation-driven personal project dashboard. ChatGPT and Dot manage project records in Notion; Nexus reads those records and presents them as a configurable web dashboard. Users can self-host Nexus on their own computer.
 
@@ -271,11 +271,17 @@ Public repository: generic source code, schema, templates, documentation and fic
 
 ## 6. License
 
-Nexus Command Center is released under the [MIT License](LICENSE). You may use, modify, redistribute, and commercially use the software subject to the license's copyright and permission-notice requirements. The software is provided as-is, without warranty, as described in the license. This license does not grant access to private Notion workspaces, user data, credentials, or rights to third-party services and materials.
+Copyright (c) 2026 yxywdb.
 
-Nexus prioritizes free, local-first personal use. This is a project goal, not an additional restriction on the MIT License.
+Nexus Command Center is free software licensed under the [GNU General Public License, version 3 only (GPL-3.0-only)](LICENSE). You may redistribute and/or modify it under the terms of version 3 of the GNU General Public License as published by the Free Software Foundation. Distribution of covered modified versions must comply with GPLv3, including applicable corresponding-source obligations. Commercial use and private modification are permitted. The software is distributed without warranty, as described in the license. Private Notion workspace contents, credentials and third-party service rights are not granted by this software license.
+
+Earlier copies already released under the [MIT License at commit 611e9bb](https://github.com/yxywdb/nexus-command-center/blob/611e9bbf61396847d61bd30144d873c64ed8197e/LICENSE) retain their previously granted permissions. This change does not revoke those permissions or offer new contributions under MIT.
+
+Nexus prioritizes free, local-first personal use. This project goal is not an additional restriction on GPLv3.
 
 ### Changelog
+
+- Licensing: changed the current distribution to GPL-3.0-only. Previously granted MIT permissions remain intact. No runtime, schema, or dependency changes.
 
 - Licensing: added the MIT License and package metadata. No runtime, schema, or dependency changes.
 
